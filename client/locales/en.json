@@ -1,0 +1,183 @@
+{
+  "title": "Host Power Control",
+  "commandTitle": "Host Power Control (WOL)",
+  "common": {
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "delete": "Delete",
+    "clear": "Clear",
+    "reset": "Reset",
+    "saveDevice": "Save device"
+  },
+  "actions": {
+    "sleep": "Sleep",
+    "reboot": "Reboot",
+    "shutdown": "Shut down"
+  },
+  "status": {
+    "online": "Paseo online",
+    "connecting": "Connecting",
+    "error": "Connection error",
+    "offline": "Paseo offline",
+    "unlinked": "Not linked",
+    "localOnline": "Host online",
+    "localDisconnected": "Host disconnected",
+    "currentHost": "Current host"
+  },
+  "platform": {
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux",
+    "other": "Other"
+  },
+  "interfaceKind": {
+    "wired": "Wired",
+    "wifi": "Wi-Fi",
+    "virtual": "Virtual",
+    "unknown": "Network"
+  },
+  "uptime": {
+    "daysHours": "{{days}}d {{hours}}h",
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "minutes": "{{minutes}}m",
+    "running": "Uptime {{uptime}}"
+  },
+  "sections": {
+    "remoteHosts": "Remote hosts",
+    "controllerHost": "Controller host: {{host}}",
+    "lanWol": "LAN Wake-on-LAN (WOL)",
+    "lanWolSubtitle": "Send Wake-on-LAN magic packets from \"{{host}}\" to devices on the same LAN.",
+    "activityLog": "Activity log"
+  },
+  "pmset": {
+    "wompEnabled": "Wake for network access womp=1",
+    "wompDisabled": "Wake for network access disabled (womp={{value}})",
+    "autoSleepNever": "Auto sleep: Never (always on)",
+    "autoSleepMinutes": "Auto sleep: {{value}} min",
+    "standby": "Standby: {{value}}",
+    "tcpkeepalive": "tcpkeepalive: {{value}}",
+    "wompWarning": "Wake for network access (womp=1) is disabled on this Mac. It may not wake over LAN from sleep. Run sudo pmset -a womp 1 in Terminal.",
+    "copyWompCommand": "Copy womp command",
+    "copiedWompCommand": "Copied sudo pmset -a womp 1"
+  },
+  "capabilities": {
+    "containerBlocked": "Cannot control host power from inside a container.",
+    "macNoWol": "Mac hardware does not support Wake-on-LAN after a full shutdown. Prefer Sleep for remote use.",
+    "macNoWolSudo": "Mac hardware cannot wake over LAN after a full shutdown, and headless reboot/shutdown may require System Events automation or passwordless sudoers. Sleep is recommended for daily remote use.",
+    "registerCurrentHost": "Register this host for WOL",
+    "readLocalError": "Failed to read local power info: {{error}}"
+  },
+  "wake": {
+    "fromShutdown": "Wake from shutdown",
+    "fromSleep": "Wake from sleep only",
+    "buttonShutdown": "Power on / Wake (WOL)",
+    "buttonSleep": "Wake from sleep (WOL)",
+    "broadcastChip": "Broadcast {{broadcast}}:{{port}}",
+    "probeButton": "Probe LAN",
+    "addDevice": "Add LAN device",
+    "emptyPeers": "No LAN devices configured yet. Click \"Add LAN device\" and enter the target MAC address.",
+    "readPeersError": "Failed to load device list: {{error}}"
+  },
+  "probe": {
+    "prefix": "{{time}} LAN probe:",
+    "healthOk": "Paseo healthy ({{ms}}ms)",
+    "tcpOnly": "Port reachable, health check failed ({{ms}}ms)",
+    "offline": "Offline / unreachable",
+    "missingIp": "This device has no LAN IP address configured.",
+    "toastHealthOk": "{{label}} LAN health check passed ({{ms}}ms)",
+    "toastTcpOnly": "{{label}} port reachable ({{ms}}ms)",
+    "toastOffline": "{{label}} is currently unreachable on LAN",
+    "toastFailed": "Probe failed: {{error}}",
+    "logHealthOk": "Probed {{label}} ({{ip}}:{{port}}) OK · {{ms}}ms",
+    "logTcpOnly": "Probed {{label}} ({{ip}}:{{port}}) port reachable",
+    "logOffline": "Probed {{label}} ({{ip}}:{{port}}) offline/unreachable",
+    "logFailed": "Failed to probe {{label}}: {{error}}"
+  },
+  "wol": {
+    "sentToast": "Sent Wake-on-LAN packet from {{host}} to {{label}}",
+    "sentLog": "[{{host}} → {{label}}] Sent {{count}} WOL packet(s) to {{mac}} (targets: {{targets}}; via: {{interfaces}})",
+    "macWakeTerminalName": "Paseo Wake Mac",
+    "macWakeSuccess": "Requested {{label}} to exit DarkWake",
+    "macWakeNoWorkspace": "Target host has no active workspace",
+    "macWakeFailed": "Could not request {{label}} to exit DarkWake: {{error}}",
+    "autoCheckPassedLog": "[Auto-check] {{label}} ({{ip}}:{{port}}) Paseo health check passed ({{ms}}ms)",
+    "autoCheckPassedToast": "{{label}} Paseo health check passed",
+    "autoCheckUnconfirmed": "[Auto-check] Could not confirm Paseo reachability for {{label}} yet",
+    "failedToast": "Wake failed: {{error}}",
+    "failedLog": "[{{host}} → {{label}}] Wake failed: {{error}}"
+  },
+  "power": {
+    "localScheduled": "Scheduled {{action}} in {{seconds}}s",
+    "localDeduplicated": "Duplicate request ignored: {{action}} already scheduled ({{seconds}}s)",
+    "localLog": "[{{label}}] {{message}} ({{method}})",
+    "remoteSubmitted": "Submitted {{action}} request to \"{{label}}\"",
+    "failedToast": "Failed to {{action}} \"{{label}}\": {{error}}",
+    "failedLog": "[{{label}}] {{action}}: {{error}}",
+    "confirmTitle": "Confirm {{action}} for \"{{label}}\"?",
+    "confirmFallbackTitle": "Confirm action",
+    "confirmBody": "\"{{label}}\" will {{action}} in {{seconds}} seconds. Active tasks and remote connections will be interrupted.",
+    "confirmAction": "Confirm {{action}}",
+    "macShutdownWarning": "Warning: Mac hardware cannot be powered on via Wake-on-LAN after a full shutdown. You will need to press the physical power button. Sleep is strongly recommended for remote use.",
+    "stateChangedWarning": "The target host's connection or available actions changed. Close this dialog and select the host again."
+  },
+  "peers": {
+    "settingsNotReady": "Settings are still loading. Please try again shortly.",
+    "saveFailed": "Failed to save LAN device list",
+    "noLanMac": "No usable LAN adapter MAC address detected",
+    "registeredToast": "Registered this host {{label}} ({{mac}})",
+    "registeredLog": "Registered current host {{label}} · MAC {{mac}} · IP {{ip}}",
+    "savedToast": "Saved device {{label}}",
+    "savedLog": "Saved LAN device: {{label}} ({{mac}})",
+    "deletedToast": "Removed device {{label}}",
+    "deletedLog": "Removed LAN device: {{label}}"
+  },
+  "modal": {
+    "editTitle": "Edit LAN device",
+    "addTitle": "Add LAN device",
+    "quickLinkHost": "Quick-link Paseo host (optional)",
+    "deviceName": "Device name *",
+    "deviceNamePlaceholder": "e.g. Workstation / Mac mini",
+    "macLabel": "Ethernet / Wi-Fi MAC address *",
+    "macPlaceholder": "AA:BB:CC:DD:EE:FF",
+    "ipLabel": "LAN IPv4 address (for reachability probing)",
+    "ipPlaceholder": "192.168.1.10",
+    "broadcastLabel": "Subnet broadcast address",
+    "broadcastPlaceholder": "192.168.1.255",
+    "platformLabel": "Operating system",
+    "wakeCapabilityLabel": "Wake capability",
+    "wakeModeShutdown": "Wake from shutdown (S5 WOL)",
+    "wakeModeSleep": "Wake from sleep only (Mac)",
+    "serverIdLabel": "Linked Paseo serverId (optional, syncs online status)",
+    "serverIdPlaceholder": "srv_...",
+    "portsLabel": "WOL port / Paseo probe port",
+    "notesLabel": "Notes (optional)",
+    "notesPlaceholder": "e.g. Wired Ethernet, BIOS WOL enabled",
+    "errNameRequired": "Please enter a device name",
+    "errInvalidMac": "Invalid MAC address format, e.g. AA:BB:CC:DD:EE:FF",
+    "errInvalidIp": "Invalid LAN IPv4 address format",
+    "errInvalidBroadcast": "Invalid subnet broadcast address, e.g. 192.168.1.255",
+    "errInvalidWolPort": "WOL port must be between 1 and 65535 (default 9)",
+    "errInvalidPaseoPort": "Paseo probe port must be between 1 and 65535 (default 6767)"
+  },
+  "settings": {
+    "title": "Power Control Settings",
+    "info": "Settings are saved on \"{{host}}\" and apply to power actions initiated from this console.",
+    "loading": "Loading power plugin settings…",
+    "reloadLocalInfo": "Reload host info",
+    "reloadSettings": "Reload settings",
+    "resetDefaults": "Restore defaults",
+    "delayLabel": "Execution delay (seconds)",
+    "delayHint": "Wait time after confirmation before executing the power action",
+    "delaySeconds": "{{count}}s",
+    "delayRecommended": "{{count}}s (recommended)",
+    "allowMacShutdownLabel": "Allow Shut down button on macOS hosts",
+    "allowMacShutdownHint": "Enabled by default. Turn off to hide Mac shutdown and prevent accidental power-off where WOL cannot wake the machine.",
+    "registeredPeersLabel": "Registered LAN WOL devices",
+    "registeredPeersHint": "Add, edit, probe, and wake devices from the Host Power Control screen in the sidebar.",
+    "registeredPeersCount_one": "{{count}} device",
+    "registeredPeersCount_other": "{{count}} devices"
+  }
+}

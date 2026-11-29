@@ -1,0 +1,45 @@
+{
+  "id": "host-power",
+  "name": "Host Power Control",
+  "description": "Manage power actions for paired Paseo hosts from a controller host, with reboot-only protection for cloud servers and Wake-on-LAN for LAN devices.",
+  "translations": {
+    "zh-CN": {
+      "name": "主机电源总控",
+      "description": "在总控电脑管理已配对主机的电源。云服务器仅提供重启，局域网设备支持唤醒。"
+    },
+    "ja": {
+      "name": "ホスト電源管理",
+      "description": "コントローラーホストからペアリング済み Paseo ホストの電源を管理します。クラウドサーバーは再起動のみ、LAN デバイスは Wake-on-LAN に対応します。"
+    },
+    "ko": {
+      "name": "호스트 전원 제어",
+      "description": "컨트롤러 호스트에서 페어링된 Paseo 호스트의 전원을 관리합니다. 클라우드 서버는 재부팅만 지원하며 LAN 기기는 Wake-on-LAN을 지원합니다."
+    },
+    "es": {
+      "name": "Control de energía de hosts",
+      "description": "Administra la energía de los hosts Paseo vinculados desde un host controlador, con solo reinicio para servidores en la nube y Wake-on-LAN para dispositivos LAN."
+    },
+    "fr": {
+      "name": "Contrôle d'alimentation des hôtes",
+      "description": "Gérez l'alimentation des hôtes Paseo appairés depuis un hôte contrôleur, avec redémarrage uniquement pour les serveurs cloud et Wake-on-LAN pour les appareils LAN."
+    },
+    "pt-BR": {
+      "name": "Controle de energia de hosts",
+      "description": "Gerencie a energia dos hosts Paseo pareados a partir de um host controlador, com apenas reinicialização para servidores na nuvem e Wake-on-LAN para dispositivos LAN."
+    },
+    "ru": {
+      "name": "Управление питанием хостов",
+      "description": "Управляйте питанием подключённых хостов Paseo с главного хоста: только перезагрузка для облачных серверов и Wake-on-LAN для устройств в локальной сети."
+    },
+    "ar": {
+      "name": "التحكم في طاقة المضيفين",
+      "description": "أدِر طاقة مضيفي Paseo المقترنين من مضيف التحكم، مع إعادة التشغيل فقط لخوادم السحابة وWake-on-LAN لأجهزة الشبكة المحلية."
+    }
+  },
+  "requirements": {
+    "paseo": ">=0.15.0"
+  },
+  "media": [
+    "assets/screenshot.png"
+  ]
+}

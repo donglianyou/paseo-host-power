@@ -1,0 +1,182 @@
+{
+  "title": "ホスト電源管理",
+  "commandTitle": "ホスト電源管理 (Host Power / WOL)",
+  "common": {
+    "retry": "再試行",
+    "refresh": "更新",
+    "cancel": "キャンセル",
+    "confirm": "確認",
+    "edit": "編集",
+    "delete": "削除",
+    "clear": "クリア",
+    "reset": "リセット",
+    "saveDevice": "デバイスを保存"
+  },
+  "actions": {
+    "sleep": "スリープ",
+    "reboot": "再起動",
+    "shutdown": "シャットダウン"
+  },
+  "status": {
+    "online": "Paseo オンライン",
+    "connecting": "接続中",
+    "error": "接続エラー",
+    "offline": "Paseo オフライン",
+    "unlinked": "未関連付け",
+    "localOnline": "ホストオンライン",
+    "localDisconnected": "ホスト未接続",
+    "currentHost": "現在のホスト"
+  },
+  "platform": {
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux",
+    "other": "その他"
+  },
+  "interfaceKind": {
+    "wired": "有線",
+    "wifi": "Wi-Fi",
+    "virtual": "仮想",
+    "unknown": "ネットワーク"
+  },
+  "uptime": {
+    "daysHours": "{{days}}日 {{hours}}時間",
+    "hoursMinutes": "{{hours}}時間 {{minutes}}分",
+    "minutes": "{{minutes}}分",
+    "running": "稼働時間 {{uptime}}"
+  },
+  "sections": {
+    "remoteHosts": "リモートホスト",
+    "controllerHost": "コントローラーホスト: {{host}}",
+    "lanWol": "LAN Wake-on-LAN (WOL)",
+    "lanWolSubtitle": "「{{host}}」から同一 LAN 内のデバイスにマジックパケットを送信します。",
+    "activityLog": "操作ログ"
+  },
+  "pmset": {
+    "wompEnabled": "ネットワークアクセスによるスリープ解除 womp=1",
+    "wompDisabled": "ネットワークアクセスによるスリープ解除が無効 (womp={{value}})",
+    "autoSleepNever": "自動スリープ: しない (常時稼働)",
+    "autoSleepMinutes": "自動スリープ: {{value}} 分",
+    "standby": "スタンバイ: {{value}}",
+    "tcpkeepalive": "tcpkeepalive: {{value}}",
+    "wompWarning": "この Mac ではネットワークアクセスによるスリープ解除 (womp=1) が無効です。スリープ後に LAN から起動できない場合があります。ターミナルで sudo pmset -a womp 1 を実行してください。",
+    "copyWompCommand": "womp コマンドをコピー",
+    "copiedWompCommand": "sudo pmset -a womp 1 をコピーしました"
+  },
+  "capabilities": {
+    "containerBlocked": "コンテナ内からはホストマシンの電源を制御できません。",
+    "macNoWol": "Mac ハードウェアは完全シャットダウン後の WOL 起動に対応していません。リモート利用ではスリープを推奨します。",
+    "macNoWolSudo": "Mac はシャットダウン後に LAN 起動できません。またヘッドレス環境での再起動・シャットダウンには System Events 権限またはパスワードなし sudoers が必要な場合があります。普段はスリープの利用をおすすめします。",
+    "registerCurrentHost": "このホストを WOL リストに登録",
+    "readLocalError": "ローカル電源情報の取得に失敗しました: {{error}}"
+  },
+  "wake": {
+    "fromShutdown": "シャットダウンから起動可",
+    "fromSleep": "スリープ復帰のみ",
+    "buttonShutdown": "電源オン / 起動 (WOL)",
+    "buttonSleep": "スリープ解除 (WOL)",
+    "broadcastChip": "ブロードキャスト {{broadcast}}:{{port}}",
+    "probeButton": "LAN 疎通確認",
+    "addDevice": "LAN デバイスを追加",
+    "emptyPeers": "LAN デバイスが登録されていません。「LAN デバイスを追加」から MAC アドレスを登録してください。",
+    "readPeersError": "デバイス一覧の読み込みに失敗しました: {{error}}"
+  },
+  "probe": {
+    "prefix": "{{time}} LAN 疎通確認:",
+    "healthOk": "Paseo 正常応答 ({{ms}}ms)",
+    "tcpOnly": "ポート到達可・ヘルスチェック失敗 ({{ms}}ms)",
+    "offline": "オフライン / 到達不可",
+    "missingIp": "このデバイスには LAN IP が設定されていません。",
+    "toastHealthOk": "{{label}} の LAN ヘルスチェックに成功しました ({{ms}}ms)",
+    "toastTcpOnly": "{{label}} のポートに到達しました ({{ms}}ms)",
+    "toastOffline": "{{label}} は現在 LAN 上で到達できません",
+    "toastFailed": "疎通確認に失敗しました: {{error}}",
+    "logHealthOk": "{{label}} ({{ip}}:{{port}}) 正常 · {{ms}}ms",
+    "logTcpOnly": "{{label}} ({{ip}}:{{port}}) ポート到達可",
+    "logOffline": "{{label}} ({{ip}}:{{port}}) オフライン / 到達不可",
+    "logFailed": "{{label}} の疎通確認に失敗: {{error}}"
+  },
+  "wol": {
+    "sentToast": "{{host}} から {{label}} に WOL パケットを送信しました",
+    "sentLog": "[{{host}} → {{label}}] {{mac}} へ {{count}} 件の WOL パケットを送信（宛先: {{targets}} / 送信元: {{interfaces}}）",
+    "macWakeTerminalName": "Paseo Mac スリープ解除",
+    "macWakeSuccess": "{{label}} の DarkWake 解除をリクエストしました",
+    "macWakeNoWorkspace": "対象ホストに有効なワークスペースがありません",
+    "macWakeFailed": "{{label}} の DarkWake 解除に失敗しました: {{error}}",
+    "autoCheckPassedLog": "[自動確認] {{label}} ({{ip}}:{{port}}) の Paseo ヘルスチェック成功 ({{ms}}ms)",
+    "autoCheckPassedToast": "{{label}} の Paseo ヘルスチェックに成功しました",
+    "autoCheckUnconfirmed": "[自動確認] {{label}} の Paseo 応答をまだ確認できていません",
+    "failedToast": "起動に失敗しました: {{error}}",
+    "failedLog": "[{{host}} → {{label}}] 起動失敗: {{error}}"
+  },
+  "power": {
+    "localScheduled": "{{seconds}} 秒後に{{action}}を実行するよう予約しました",
+    "localDeduplicated": "重複リクエストをスキップしました: {{action}}は既に予約済み（{{seconds}} 秒）",
+    "localLog": "[{{label}}] {{message}}（{{method}}）",
+    "remoteSubmitted": "「{{label}}」へ{{action}}リクエストを送信しました",
+    "failedToast": "「{{label}}」の{{action}}に失敗しました: {{error}}",
+    "failedLog": "[{{label}}] {{action}}: {{error}}",
+    "confirmTitle": "「{{label}}」を{{action}}しますか？",
+    "confirmFallbackTitle": "操作の確認",
+    "confirmBody": "{{seconds}} 秒後に「{{label}}」を{{action}}します。実行中のタスクやリモート接続は中断されます。",
+    "confirmAction": "{{action}}を実行",
+    "macShutdownWarning": "警告: Mac は完全シャットダウン後に WOL で起動できません。電源ボタンを手動で押す必要があります。リモート利用では「スリープ」を強く推奨します。",
+    "stateChangedWarning": "対象ホストの接続状態または利用可能な操作が変更されました。ダイアログを閉じてホストを選び直してください。"
+  },
+  "peers": {
+    "settingsNotReady": "設定の読み込み中です。しばらくしてから再試行してください。",
+    "saveFailed": "LAN デバイス一覧の保存に失敗しました",
+    "noLanMac": "利用可能な LAN アダプターの MAC アドレスが検出されませんでした",
+    "registeredToast": "このホスト {{label}} ({{mac}}) を登録しました",
+    "registeredLog": "現在のホストを登録: {{label}} · MAC {{mac}} · IP {{ip}}",
+    "savedToast": "デバイス {{label}} を保存しました",
+    "savedLog": "LAN デバイスを保存: {{label}} ({{mac}})",
+    "deletedToast": "デバイス {{label}} を削除しました",
+    "deletedLog": "LAN デバイスを削除: {{label}}"
+  },
+  "modal": {
+    "editTitle": "LAN デバイスを編集",
+    "addTitle": "LAN デバイスを追加",
+    "quickLinkHost": "Paseo ホストを関連付け（任意）",
+    "deviceName": "デバイス名 *",
+    "deviceNamePlaceholder": "例: デスクトップ PC / Mac mini",
+    "macLabel": "有線 / Wi-Fi MAC アドレス *",
+    "macPlaceholder": "AA:BB:CC:DD:EE:FF",
+    "ipLabel": "LAN IPv4 アドレス（疎通確認用）",
+    "ipPlaceholder": "192.168.1.10",
+    "broadcastLabel": "サブネットブロードキャストアドレス",
+    "broadcastPlaceholder": "192.168.1.255",
+    "platformLabel": "OS の種類",
+    "wakeCapabilityLabel": "起動方式",
+    "wakeModeShutdown": "シャットダウンから起動可 (S5 WOL)",
+    "wakeModeSleep": "スリープ復帰のみ (Mac)",
+    "serverIdLabel": "関連 Paseo serverId（任意・オンライン状態同期用）",
+    "serverIdPlaceholder": "srv_...",
+    "portsLabel": "WOL ポート / Paseo 確認ポート",
+    "notesLabel": "メモ（任意）",
+    "notesPlaceholder": "例: 有線 LAN 接続、BIOS で WOL 有効化済み",
+    "errNameRequired": "デバイス名を入力してください",
+    "errInvalidMac": "MAC アドレスの形式が無効です（例: AA:BB:CC:DD:EE:FF）",
+    "errInvalidIp": "LAN IPv4 アドレスの形式が無効です",
+    "errInvalidBroadcast": "ブロードキャストアドレスの形式が無効です（例: 192.168.1.255）",
+    "errInvalidWolPort": "WOL ポートは 1〜65535 の範囲で指定してください（既定: 9）",
+    "errInvalidPaseoPort": "Paseo 確認ポートは 1〜65535 の範囲で指定してください（既定: 6767）"
+  },
+  "settings": {
+    "title": "電源制御設定",
+    "info": "設定は「{{host}}」に保存され、この画面から実行する電源操作に適用されます。",
+    "loading": "電源プラグインの設定を読み込み中…",
+    "reloadLocalInfo": "ホスト情報を再取得",
+    "reloadSettings": "設定を再読み込み",
+    "resetDefaults": "既定値に戻す",
+    "delayLabel": "実行までの遅延（秒）",
+    "delayHint": "確認後に電源操作を実行するまでの待機時間",
+    "delaySeconds": "{{count}} 秒",
+    "delayRecommended": "{{count}} 秒（推奨）",
+    "allowMacShutdownLabel": "macOS ホストで「シャットダウン」ボタンを表示する",
+    "allowMacShutdownHint": "既定で有効です。オフにすると誤操作による WOL 起動不可のシャットダウンを防げます。",
+    "registeredPeersLabel": "登録済み LAN WOL デバイス",
+    "registeredPeersHint": "サイドバーの「ホスト電源管理」画面で追加・編集・疎通確認・WOL 送信を行えます。",
+    "registeredPeersCount_other": "{{count}} 台"
+  }
+}

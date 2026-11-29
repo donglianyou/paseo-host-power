@@ -1,0 +1,182 @@
+{
+  "title": "호스트 전원 제어",
+  "commandTitle": "호스트 전원 제어 (Host Power / WOL)",
+  "common": {
+    "retry": "다시 시도",
+    "refresh": "새로고침",
+    "cancel": "취소",
+    "confirm": "확인",
+    "edit": "편집",
+    "delete": "삭제",
+    "clear": "지우기",
+    "reset": "초기화",
+    "saveDevice": "기기 저장"
+  },
+  "actions": {
+    "sleep": "절전",
+    "reboot": "재부팅",
+    "shutdown": "종료"
+  },
+  "status": {
+    "online": "Paseo 온라인",
+    "connecting": "연결 중",
+    "error": "연결 오류",
+    "offline": "Paseo 오프라인",
+    "unlinked": "연결 안 됨",
+    "localOnline": "호스트 온라인",
+    "localDisconnected": "호스트 연결 끊김",
+    "currentHost": "현재 호스트"
+  },
+  "platform": {
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux",
+    "other": "기타"
+  },
+  "interfaceKind": {
+    "wired": "유선",
+    "wifi": "Wi-Fi",
+    "virtual": "가상",
+    "unknown": "네트워크"
+  },
+  "uptime": {
+    "daysHours": "{{days}}일 {{hours}}시간",
+    "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+    "minutes": "{{minutes}}분",
+    "running": "가동 시간 {{uptime}}"
+  },
+  "sections": {
+    "remoteHosts": "원격 호스트",
+    "controllerHost": "컨트롤러 호스트: {{host}}",
+    "lanWol": "LAN Wake-on-LAN (WOL)",
+    "lanWolSubtitle": "\"{{host}}\"에서 같은 LAN의 기기로 WOL 매직 패킷을 전송합니다.",
+    "activityLog": "작업 기록"
+  },
+  "pmset": {
+    "wompEnabled": "네트워크 깨우기 womp=1",
+    "wompDisabled": "네트워크 깨우기 비활성화됨 (womp={{value}})",
+    "autoSleepNever": "자동 절전: 안 함 (항상 켜짐)",
+    "autoSleepMinutes": "자동 절전: {{value}}분",
+    "standby": "대기 모드: {{value}}",
+    "tcpkeepalive": "tcpkeepalive: {{value}}",
+    "wompWarning": "이 Mac에서는 네트워크 접근 시 깨우기(womp=1)가 꺼져 있습니다. 절전 상태에서 LAN으로 깨우지 못할 수 있습니다. 터미널에서 sudo pmset -a womp 1 을 실행하세요.",
+    "copyWompCommand": "womp 명령 복사",
+    "copiedWompCommand": "sudo pmset -a womp 1 복사됨"
+  },
+  "capabilities": {
+    "containerBlocked": "컨테이너 내부에서는 호스트 전원을 제어할 수 없습니다.",
+    "macNoWol": "Mac 하드웨어는 완전 종료 후 WOL 부팅을 지원하지 않습니다. 원격 사용 시 절전을 권장합니다.",
+    "macNoWolSudo": "Mac은 종료 후 LAN으로 켤 수 없으며, 헤드리스 환경에서의 재부팅/종료에는 System Events 권한 또는 비밀번호 없는 sudoers가 필요할 수 있습니다. 일상 원격 사용에는 절전을 권장합니다.",
+    "registerCurrentHost": "이 호스트를 WOL 목록에 등록",
+    "readLocalError": "로컬 전원 정보를 읽지 못했습니다: {{error}}"
+  },
+  "wake": {
+    "fromShutdown": "종료 상태 깨우기 가능",
+    "fromSleep": "절전 상태 깨우기만 가능",
+    "buttonShutdown": "전원 켜기 / 깨우기 (WOL)",
+    "buttonSleep": "절전 해제 (WOL)",
+    "broadcastChip": "브로드캐스트 {{broadcast}}:{{port}}",
+    "probeButton": "LAN 상태 확인",
+    "addDevice": "LAN 기기 추가",
+    "emptyPeers": "등록된 LAN 기기가 없습니다. \"LAN 기기 추가\"를 눌러 MAC 주소를 입력하세요.",
+    "readPeersError": "기기 목록을 불러오지 못했습니다: {{error}}"
+  },
+  "probe": {
+    "prefix": "{{time}} LAN 확인:",
+    "healthOk": "Paseo 정상 응답 ({{ms}}ms)",
+    "tcpOnly": "포트 연결됨, 상태 확인 실패 ({{ms}}ms)",
+    "offline": "오프라인 / 연결 불가",
+    "missingIp": "이 기기에 LAN IP가 설정되지 않았습니다.",
+    "toastHealthOk": "{{label}} LAN 상태 확인 통과 ({{ms}}ms)",
+    "toastTcpOnly": "{{label}} 포트 연결됨 ({{ms}}ms)",
+    "toastOffline": "{{label}}에 현재 LAN으로 연결할 수 없습니다",
+    "toastFailed": "상태 확인 실패: {{error}}",
+    "logHealthOk": "{{label}} ({{ip}}:{{port}}) 정상 · {{ms}}ms",
+    "logTcpOnly": "{{label}} ({{ip}}:{{port}}) 포트 연결됨",
+    "logOffline": "{{label}} ({{ip}}:{{port}}) 오프라인 / 연결 불가",
+    "logFailed": "{{label}} 상태 확인 실패: {{error}}"
+  },
+  "wol": {
+    "sentToast": "{{host}}에서 {{label}}(으)로 WOL 패킷을 전송했습니다",
+    "sentLog": "[{{host}} → {{label}}] {{mac}}으로 WOL 패킷 {{count}}개 전송 (대상: {{targets}}; 인터페이스: {{interfaces}})",
+    "macWakeTerminalName": "Paseo Mac 깨우기",
+    "macWakeSuccess": "{{label}}에 DarkWake 종료를 요청했습니다",
+    "macWakeNoWorkspace": "대상 호스트에 활성 워크스페이스가 없습니다",
+    "macWakeFailed": "{{label}}의 DarkWake 종료 요청 실패: {{error}}",
+    "autoCheckPassedLog": "[자동 확인] {{label}} ({{ip}}:{{port}}) Paseo 상태 확인 통과 ({{ms}}ms)",
+    "autoCheckPassedToast": "{{label}} Paseo 상태 확인 통과",
+    "autoCheckUnconfirmed": "[자동 확인] {{label}}의 Paseo 응답을 아직 확인하지 못했습니다",
+    "failedToast": "깨우기 실패: {{error}}",
+    "failedLog": "[{{host}} → {{label}}] 깨우기 실패: {{error}}"
+  },
+  "power": {
+    "localScheduled": "{{seconds}}초 후 {{action}}이(가) 예약되었습니다",
+    "localDeduplicated": "중복 요청 무시됨: {{action}}이(가) 이미 예약되어 있습니다 ({{seconds}}초)",
+    "localLog": "[{{label}}] {{message}} ({{method}})",
+    "remoteSubmitted": "\"{{label}}\"에 {{action}} 요청을 전송했습니다",
+    "failedToast": "\"{{label}}\" {{action}} 요청 실패: {{error}}",
+    "failedLog": "[{{label}}] {{action}}: {{error}}",
+    "confirmTitle": "\"{{label}}\"을(를) {{action}}하시겠습니까?",
+    "confirmFallbackTitle": "작업 확인",
+    "confirmBody": "{{seconds}}초 후 \"{{label}}\"을(를) {{action}}합니다. 실행 중인 작업과 원격 연결이 중단됩니다.",
+    "confirmAction": "{{action}} 확인",
+    "macShutdownWarning": "주의: Mac 하드웨어는 완전 종료 후 WOL로 전원을 켤 수 없습니다. 물리 전원 버튼을 눌러야 하므로 원격 사용 시 \"절전\"을 강력히 권장합니다.",
+    "stateChangedWarning": "대상 호스트의 연결 상태 또는 가능한 작업이 변경되었습니다. 창을 닫고 호스트를 다시 선택해 주세요."
+  },
+  "peers": {
+    "settingsNotReady": "설정을 불러오는 중입니다. 잠시 후 다시 시도하세요.",
+    "saveFailed": "LAN 기기 목록을 저장하지 못했습니다",
+    "noLanMac": "사용 가능한 LAN 어댑터 MAC 주소를 찾지 못했습니다",
+    "registeredToast": "현재 호스트 {{label}} ({{mac}})을(를) 등록했습니다",
+    "registeredLog": "현재 호스트 등록: {{label}} · MAC {{mac}} · IP {{ip}}",
+    "savedToast": "기기 {{label}} 저장됨",
+    "savedLog": "LAN 기기 저장: {{label}} ({{mac}})",
+    "deletedToast": "기기 {{label}} 제거됨",
+    "deletedLog": "LAN 기기 제거: {{label}}"
+  },
+  "modal": {
+    "editTitle": "LAN 기기 편집",
+    "addTitle": "LAN 기기 추가",
+    "quickLinkHost": "Paseo 호스트 빠른 연결 (선택)",
+    "deviceName": "기기 이름 *",
+    "deviceNamePlaceholder": "예: 데스크톱 / Mac mini",
+    "macLabel": "유선/Wi-Fi MAC 주소 *",
+    "macPlaceholder": "AA:BB:CC:DD:EE:FF",
+    "ipLabel": "LAN IPv4 주소 (상태 확인용)",
+    "ipPlaceholder": "192.168.1.10",
+    "broadcastLabel": "서브넷 브로드캐스트 주소",
+    "broadcastPlaceholder": "192.168.1.255",
+    "platformLabel": "운영체제",
+    "wakeCapabilityLabel": "깨우기 방식",
+    "wakeModeShutdown": "종료 상태 깨우기 지원 (S5 WOL)",
+    "wakeModeSleep": "절전 상태 깨우기만 지원 (Mac)",
+    "serverIdLabel": "연결된 Paseo serverId (선택, 온라인 상태 동기화)",
+    "serverIdPlaceholder": "srv_...",
+    "portsLabel": "WOL 포트 / Paseo 확인 포트",
+    "notesLabel": "메모 (선택)",
+    "notesPlaceholder": "예: 유선 이더넷, BIOS WOL 활성화",
+    "errNameRequired": "기기 이름을 입력하세요",
+    "errInvalidMac": "MAC 주소 형식이 올바르지 않습니다 (예: AA:BB:CC:DD:EE:FF)",
+    "errInvalidIp": "LAN IPv4 주소 형식이 올바르지 않습니다",
+    "errInvalidBroadcast": "브로드캐스트 주소 형식이 올바르지 않습니다 (예: 192.168.1.255)",
+    "errInvalidWolPort": "WOL 포트는 1~65535 사이여야 합니다 (기본값 9)",
+    "errInvalidPaseoPort": "Paseo 확인 포트는 1~65535 사이여야 합니다 (기본값 6767)"
+  },
+  "settings": {
+    "title": "전원 제어 설정",
+    "info": "설정은 \"{{host}}\"에 저장되며 이 콘솔에서 실행하는 전원 작업에 적용됩니다.",
+    "loading": "전원 플러그인 설정을 불러오는 중…",
+    "reloadLocalInfo": "호스트 정보 다시 읽기",
+    "reloadSettings": "설정 다시 불러오기",
+    "resetDefaults": "기본값 복원",
+    "delayLabel": "실행 지연 (초)",
+    "delayHint": "확인 후 전원 작업을 실행하기까지 대기할 시간",
+    "delaySeconds": "{{count}}초",
+    "delayRecommended": "{{count}}초 (권장)",
+    "allowMacShutdownLabel": "macOS 호스트에서 \"종료\" 버튼 허용",
+    "allowMacShutdownHint": "기본적으로 켜져 있습니다. 끄면 실수로 종료해 WOL로 깨울 수 없게 되는 상황을 방지합니다.",
+    "registeredPeersLabel": "등록된 LAN WOL 기기",
+    "registeredPeersHint": "사이드바의 \"호스트 전원 제어\" 화면에서 기기 추가, 편집, 확인 및 WOL 전송을 할 수 있습니다.",
+    "registeredPeersCount_other": "{{count}}대"
+  }
+}

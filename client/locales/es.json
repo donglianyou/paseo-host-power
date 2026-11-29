@@ -1,0 +1,183 @@
+{
+  "title": "Control de energía de hosts",
+  "commandTitle": "Control de energía de hosts (WOL)",
+  "common": {
+    "retry": "Reintentar",
+    "refresh": "Actualizar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "clear": "Limpiar",
+    "reset": "Restablecer",
+    "saveDevice": "Guardar dispositivo"
+  },
+  "actions": {
+    "sleep": "Suspender",
+    "reboot": "Reiniciar",
+    "shutdown": "Apagar"
+  },
+  "status": {
+    "online": "Paseo en línea",
+    "connecting": "Conectando",
+    "error": "Error de conexión",
+    "offline": "Paseo sin conexión",
+    "unlinked": "Sin vincular",
+    "localOnline": "Host en línea",
+    "localDisconnected": "Host desconectado",
+    "currentHost": "Host actual"
+  },
+  "platform": {
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux",
+    "other": "Otro"
+  },
+  "interfaceKind": {
+    "wired": "Cableada",
+    "wifi": "Wi-Fi",
+    "virtual": "Virtual",
+    "unknown": "Red"
+  },
+  "uptime": {
+    "daysHours": "{{days}}d {{hours}}h",
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "minutes": "{{minutes}}m",
+    "running": "Activo {{uptime}}"
+  },
+  "sections": {
+    "remoteHosts": "Hosts remotos",
+    "controllerHost": "Host controlador: {{host}}",
+    "lanWol": "Wake-on-LAN (WOL) en red local",
+    "lanWolSubtitle": "Envía paquetes mágicos Wake-on-LAN desde «{{host}}» a dispositivos de la misma LAN.",
+    "activityLog": "Registro de actividad"
+  },
+  "pmset": {
+    "wompEnabled": "Activar para acceso de red womp=1",
+    "wompDisabled": "Activar para acceso de red desactivado (womp={{value}})",
+    "autoSleepNever": "Suspensión automática: Nunca",
+    "autoSleepMinutes": "Suspensión automática: {{value}} min",
+    "standby": "Standby: {{value}}",
+    "tcpkeepalive": "tcpkeepalive: {{value}}",
+    "wompWarning": "La activación por red (womp=1) está desactivada en este Mac. Puede que no despierte por LAN desde suspensión. Ejecuta sudo pmset -a womp 1 en Terminal.",
+    "copyWompCommand": "Copiar comando womp",
+    "copiedWompCommand": "Copiado sudo pmset -a womp 1"
+  },
+  "capabilities": {
+    "containerBlocked": "No se puede controlar la energía del host desde dentro de un contenedor.",
+    "macNoWol": "El hardware Mac no admite Wake-on-LAN tras un apagado completo. Usa Suspender para acceso remoto.",
+    "macNoWolSudo": "Un Mac apagado no puede encenderse por LAN, y reiniciar o apagar sin pantalla puede requerir permisos de System Events o sudoers sin contraseña. Se recomienda usar Suspender.",
+    "registerCurrentHost": "Registrar este host para WOL",
+    "readLocalError": "Error al leer la información local de energía: {{error}}"
+  },
+  "wake": {
+    "fromShutdown": "Encender desde apagado",
+    "fromSleep": "Solo despertar desde suspensión",
+    "buttonShutdown": "Encender / Despertar (WOL)",
+    "buttonSleep": "Despertar (WOL)",
+    "broadcastChip": "Difusión {{broadcast}}:{{port}}",
+    "probeButton": "Comprobar LAN",
+    "addDevice": "Agregar dispositivo LAN",
+    "emptyPeers": "Aún no hay dispositivos LAN configurados. Haz clic en «Agregar dispositivo LAN» e introduce la dirección MAC.",
+    "readPeersError": "Error al cargar la lista de dispositivos: {{error}}"
+  },
+  "probe": {
+    "prefix": "{{time}} Comprobación LAN:",
+    "healthOk": "Paseo responde correctamente ({{ms}}ms)",
+    "tcpOnly": "Puerto accesible, falló la comprobación de estado ({{ms}}ms)",
+    "offline": "Sin conexión / inaccesible",
+    "missingIp": "Este dispositivo no tiene dirección IP LAN configurada.",
+    "toastHealthOk": "{{label}} respondió correctamente en LAN ({{ms}}ms)",
+    "toastTcpOnly": "Puerto de {{label}} accesible ({{ms}}ms)",
+    "toastOffline": "{{label}} no está accesible en la LAN",
+    "toastFailed": "Error al comprobar: {{error}}",
+    "logHealthOk": "Comprobación {{label}} ({{ip}}:{{port}}) correcta · {{ms}}ms",
+    "logTcpOnly": "Comprobación {{label}} ({{ip}}:{{port}}) puerto accesible",
+    "logOffline": "Comprobación {{label}} ({{ip}}:{{port}}) sin conexión",
+    "logFailed": "Error al comprobar {{label}}: {{error}}"
+  },
+  "wol": {
+    "sentToast": "Paquete Wake-on-LAN enviado desde {{host}} a {{label}}",
+    "sentLog": "[{{host}} → {{label}}] Se enviaron {{count}} paquetes WOL a {{mac}} (destinos: {{targets}}; vía: {{interfaces}})",
+    "macWakeTerminalName": "Paseo Despertar Mac",
+    "macWakeSuccess": "Se solicitó a {{label}} salir de DarkWake",
+    "macWakeNoWorkspace": "El host de destino no tiene un espacio de trabajo activo",
+    "macWakeFailed": "No se pudo sacar a {{label}} de DarkWake: {{error}}",
+    "autoCheckPassedLog": "[Comprobación automática] Paseo en {{label}} ({{ip}}:{{port}}) respondió bien ({{ms}}ms)",
+    "autoCheckPassedToast": "Paseo en {{label}} está en línea",
+    "autoCheckUnconfirmed": "[Comprobación automática] Aún no se confirma Paseo accesible en {{label}}",
+    "failedToast": "Error al despertar: {{error}}",
+    "failedLog": "[{{host}} → {{label}}] Error al despertar: {{error}}"
+  },
+  "power": {
+    "localScheduled": "Acción {{action}} programada en {{seconds}} s",
+    "localDeduplicated": "Solicitud duplicada omitida: {{action}} ya programada ({{seconds}} s)",
+    "localLog": "[{{label}}] {{message}} ({{method}})",
+    "remoteSubmitted": "Solicitud de {{action}} enviada a «{{label}}»",
+    "failedToast": "Error al {{action}} «{{label}}»: {{error}}",
+    "failedLog": "[{{label}}] {{action}}: {{error}}",
+    "confirmTitle": "¿Confirmar {{action}} en «{{label}}»?",
+    "confirmFallbackTitle": "Confirmar acción",
+    "confirmBody": "«{{label}}» ejecutará {{action}} en {{seconds}} segundos. Las tareas activas y conexiones remotas se interrumpirán.",
+    "confirmAction": "Confirmar {{action}}",
+    "macShutdownWarning": "Advertencia: el hardware Mac no puede encenderse por Wake-on-LAN tras un apagado completo. Tendrás que pulsar el botón físico de encendido. Se recomienda usar Suspender.",
+    "stateChangedWarning": "La conexión o las acciones disponibles del host han cambiado. Cierra este diálogo y vuelve a seleccionar el host."
+  },
+  "peers": {
+    "settingsNotReady": "La configuración aún se está cargando. Inténtalo de nuevo en un momento.",
+    "saveFailed": "Error al guardar la lista de dispositivos LAN",
+    "noLanMac": "No se detectó ninguna dirección MAC de red LAN utilizable",
+    "registeredToast": "Este host {{label}} ({{mac}}) ha sido registrado",
+    "registeredLog": "Host actual registrado: {{label}} · MAC {{mac}} · IP {{ip}}",
+    "savedToast": "Dispositivo {{label}} guardado",
+    "savedLog": "Dispositivo LAN guardado: {{label}} ({{mac}})",
+    "deletedToast": "Dispositivo {{label}} eliminado",
+    "deletedLog": "Dispositivo LAN eliminado: {{label}}"
+  },
+  "modal": {
+    "editTitle": "Editar dispositivo LAN",
+    "addTitle": "Agregar dispositivo LAN",
+    "quickLinkHost": "Vincular host Paseo (opcional)",
+    "deviceName": "Nombre del dispositivo *",
+    "deviceNamePlaceholder": "p. ej. PC de escritorio / Mac mini",
+    "macLabel": "Dirección MAC Ethernet / Wi-Fi *",
+    "macPlaceholder": "AA:BB:CC:DD:EE:FF",
+    "ipLabel": "Dirección IPv4 LAN (para comprobar estado)",
+    "ipPlaceholder": "192.168.1.10",
+    "broadcastLabel": "Dirección de difusión de subred",
+    "broadcastPlaceholder": "192.168.1.255",
+    "platformLabel": "Sistema operativo",
+    "wakeCapabilityLabel": "Capacidad de activación",
+    "wakeModeShutdown": "Encender desde apagado (S5 WOL)",
+    "wakeModeSleep": "Solo despertar desde suspensión (Mac)",
+    "serverIdLabel": "serverId de Paseo vinculado (opcional, sincroniza estado en línea)",
+    "serverIdPlaceholder": "srv_...",
+    "portsLabel": "Puerto WOL / Puerto de comprobación Paseo",
+    "notesLabel": "Notas (opcional)",
+    "notesPlaceholder": "p. ej. Ethernet cableado, WOL habilitado en BIOS",
+    "errNameRequired": "Introduce un nombre de dispositivo",
+    "errInvalidMac": "Formato de dirección MAC no válido, p. ej. AA:BB:CC:DD:EE:FF",
+    "errInvalidIp": "Formato de dirección IPv4 LAN no válido",
+    "errInvalidBroadcast": "Dirección de difusión no válida, p. ej. 192.168.1.255",
+    "errInvalidWolPort": "El puerto WOL debe estar entre 1 y 65535 (predeterminado 9)",
+    "errInvalidPaseoPort": "El puerto de Paseo debe estar entre 1 y 65535 (predeterminado 6767)"
+  },
+  "settings": {
+    "title": "Configuración de control de energía",
+    "info": "La configuración se guarda en «{{host}}» y se aplica a las acciones iniciadas desde este panel.",
+    "loading": "Cargando configuración del plugin de energía…",
+    "reloadLocalInfo": "Recargar información del host",
+    "reloadSettings": "Recargar configuración",
+    "resetDefaults": "Restaurar valores predeterminados",
+    "delayLabel": "Retardo de ejecución (segundos)",
+    "delayHint": "Tiempo de espera tras confirmar antes de ejecutar la acción",
+    "delaySeconds": "{{count}} s",
+    "delayRecommended": "{{count}} s (recomendado)",
+    "allowMacShutdownLabel": "Permitir el botón Apagar en hosts macOS",
+    "allowMacShutdownHint": "Activado por defecto. Desactívalo para evitar apagar un Mac por error cuando WOL no puede encenderlo.",
+    "registeredPeersLabel": "Dispositivos LAN WOL registrados",
+    "registeredPeersHint": "Agrega, edita, comprueba y despierta dispositivos desde Control de energía de hosts en la barra lateral.",
+    "registeredPeersCount_one": "{{count}} dispositivo",
+    "registeredPeersCount_other": "{{count}} dispositivos"
+  }
+}
