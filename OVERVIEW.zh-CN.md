@@ -8,16 +8,16 @@
 
 界面跟随 Paseo 应用语言实时切换，完整支持 Paseo 全部九种语言：英语、简体中文、日语、韩语、西班牙语、法语、巴西葡萄牙语、俄语和阿拉伯语。
 
-## 配置与环境要求
+## 硬件、配置与环境要求
 
-- 需要 Paseo `>=0.15.0`，支持 macOS、Windows 与 Linux。
-- 总控主机需保持在线；发起远程操作时，Paseo 客户端需连接到目标主机，且目标主机至少有一个活跃的 Paseo 工作区。
-- 运行目标主机 Paseo daemon 的系统账户需要相应的系统电源权限（例如 Linux 上的免密 `sudo` 或 `systemd` 权限，macOS 上的 System Events 自动化授权或免密 `sudo`）。
-- 使用局域网唤醒前，需在局域网设备列表中保存目标网卡的 MAC 地址、IPv4 地址与子网广播地址，并在目标网卡与固件中启用 Wake-on-LAN。macOS 请在终端执行 `sudo pmset -a womp 1` 开启网络唤醒。
+- 需要 Paseo `>=0.15.0`，支持 macOS、Windows 与 Linux。日常睡眠、重启、关机与局域网 WOL 无需智能插座、开机棒或 IP-KVM 等额外硬件。
+- **同局域网常驻物理总控主机**：局域网唤醒与局域网探测要求同一局域网（同一广播域）内至少有一台常驻开机的物理设备运行 Paseo 作为总控主机（例如 Mac mini、小主机、NAS、树莓派或常开台式机）。纯云服务器无法跨公网直接唤醒家里或办公室的局域网设备。
+- **WOL 网卡与主板固件要求**：Windows/Linux 从完全关机状态开机唤醒（S5 WOL）基本要求接入有线网线（Ethernet），并在主板 BIOS/UEFI 固件与系统网卡设置中启用 Wake-on-LAN。绝大多数纯 Wi-Fi 无线网卡在关机后会断电，不支持关机唤醒；主板开启 ErP/Deep Sleep 深度节能，或笔记本未接外接电源，也可能导致 WOL 失效。使用前需在插件中保存目标网卡的 MAC 地址、IPv4 地址与子网广播地址；macOS 请在终端执行 `sudo pmset -a womp 1` 开启网络唤醒。
+- **在线状态与系统权限**：总控主机需保持在线；发起远程操作时，Paseo 客户端需连接到目标主机，且目标主机至少有一个活跃的 Paseo 工作区。运行目标主机 Paseo daemon 的系统账户需要相应的系统电源权限（例如 Linux 上的免密 `sudo` 或 `systemd` 权限，macOS 上的 System Events 自动化授权或免密 `sudo`）。
 
 ## 功能、数据访问与限制
 
 - **云主机与容器保护**：识别为云主机或未在局域网列表登记的远程主机仅显示「重启」。运行在容器（如 Docker 或 Kubernetes）内的主机默认拦截直接宿主机电源控制。
 - **二次确认与防误触**：所有电源操作均展示包含目标主机名的确认弹窗，支持配置执行延迟（1-30 秒）、请求去重与短时冷却；可在设置中关闭 macOS 主机的「关机」按钮以防误点。
-- **数据访问**：读取本机网卡信息、macOS `pmset -g` 输出、可选的 `~/.ssh/config` 主机别名，以及账号管理插件 `codex-source-routes.json` 中已保存的 SSH 主机别名；设备列表与偏好保存在主机级 Paseo 插件设置中。守护进程侧还包含可选的 SSH 与阿里云 ECS 重启 RPC：SSH 重启在首次连接新主机时会信任并记录其主机公钥（`StrictHostKeyChecking=accept-new`）；如使用阿里云通道，凭证以 `0600` 权限保存在本机 `$PASEO_HOME/plugin-data/host-power/aliyun-routes.json`，仅发送至阿里云 ECS HTTPS 接口。
-- **已知限制**：重启或关机会中断目标主机上正在运行的 Agent 与连接。Mac 仅支持从睡眠状态通过网络唤醒，完全关机后无法通过 WOL 开机。
+- **数据访问**：读取本机网卡信息、macOS `pmset -g` 输出、可选的 `~/.ssh/config` 主机别名，以及账号管理插件 `codex-source-routes.json` 中已保存的 SSH 主机别名；设备列表与偏好保存在主机级 Paseo 插件设置中。守护进程侧还包含可选的 SSH 与阿里云 ECS 重启 RPC（当前暂未提供前端界面入口）：SSH 重启在首次连接新主机时会信任并记录其主机公钥（`StrictHostKeyChecking=accept-new`）；如使用阿里云通道，凭证以 `0600` 权限保存在本机 `$PASEO_HOME/plugin-data/host-power/aliyun-routes.json`，仅发送至阿里云 ECS HTTPS 接口。
+- **已知限制**：重启或关机会中断目标主机上正在运行的 Agent 与连接。Mac 仅支持从睡眠状态通过网络唤醒，完全关机后无法通过 WOL 开机。纯软件 WOL 同样无法对彻底断电或系统死机的设备硬开机，这类场景需要额外硬件（例如支持来电自启的智能插座或 IP-KVM）。
