@@ -67,11 +67,12 @@ describe("remote power", () => {
         workspaceId: "ws",
         command: "powershell.exe",
         name: "Paseo Reboot · Host A",
+        size: { rows: 24, cols: 1000 },
         args: [
           "-NoProfile",
           "-NonInteractive",
           "-Command",
-          expect.stringMatching(/shutdown\.exe" \/r \/t 3;.*__PASEO_POWER_OK__/),
+          expect.stringMatching(/shutdown\.exe" \/r \/t 3;.*__PASEO_POWER_OK__'; Start-Sleep -Seconds 15/),
         ],
       });
     },
@@ -86,6 +87,8 @@ describe("remote power", () => {
       const [terminal] = create.mock.calls[0];
       expect(terminal.workspaceId).toBe("ws");
       expect(terminal.command).toBe("/bin/sh");
+      expect(terminal.size).toEqual({ rows: 24, cols: 1000 });
+      expect(terminal.args[1]).toContain("exec sleep 15");
       expect(terminal.args.slice(2)).toEqual(["paseo-power", action, "4", "yes"]);
       expect(terminal.args.join(" ")).not.toContain(label);
       expect(terminal.name).toContain(label);

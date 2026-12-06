@@ -25,6 +25,7 @@ export interface RemotePaseoClient {
       name?: string;
       command?: string;
       args?: string[];
+      size?: { rows: number; cols: number };
     }): Promise<RemoteTerminalHandle>;
   };
 }
@@ -71,13 +72,13 @@ allow_mac_shutdown=$3
 
 fail() {
   printf '%s%s\n' '${REMOTE_POWER_ERR_MARKER}' "$1"
-  exit 1
+  exec sleep 15
 }
 
 schedule_detached() {
   nohup /bin/sh -c 'sleep "$1"; shift; exec "$@"' paseo-power-run "$delay" "$@" </dev/null >/dev/null 2>&1 &
   printf '%s\n' '${REMOTE_POWER_OK_MARKER}'
-  exit 0
+  exec sleep 15
 }
 
 case "$(uname -s)" in
@@ -201,7 +202,7 @@ esac`;
 const windowsPhysicalCheck = [
   "$bios = Get-ItemProperty 'HKLM:\\HARDWARE\\DESCRIPTION\\System\\BIOS' -ErrorAction SilentlyContinue",
   "$hardware = ($bios.SystemManufacturer, $bios.SystemProductName, $bios.BaseBoardManufacturer) -join ' '",
-  "if ($hardware -match 'Amazon EC2|Google Compute Engine|Alibaba Cloud|Tencent Cloud|Oracle ?Cloud|DigitalOcean|Hetzner|Vultr|Linode|Huawei Cloud|Scaleway|OVHcloud' -or (Get-Service WindowsAzureGuestAgent -ErrorAction SilentlyContinue)) { Write-Output '__PASEO_POWER_ERR__:Cloud hosts only support reboot'; exit 1 }",
+  "if ($hardware -match 'Amazon EC2|Google Compute Engine|Alibaba Cloud|Tencent Cloud|Oracle ?Cloud|DigitalOcean|Hetzner|Vultr|Linode|Huawei Cloud|Scaleway|OVHcloud' -or (Get-Service WindowsAzureGuestAgent -ErrorAction SilentlyContinue)) { Write-Output '__PASEO_POWER_ERR__:Cloud hosts only support reboot'; Start-Sleep -Seconds 15; exit 1 }",
 ];
 
 function windowsCommand(action: PowerAction, delay: number) {
@@ -210,7 +211,7 @@ function windowsCommand(action: PowerAction, delay: number) {
     const script = [
       "$ErrorActionPreference = 'Stop'",
       `& "$env:SystemRoot\\System32\\shutdown.exe" /r /t ${safeDelay}`,
-      `if ($LASTEXITCODE -eq 0) { Write-Output '${REMOTE_POWER_OK_MARKER}' } else { Write-Output "${REMOTE_POWER_ERR_MARKER}shutdown.exe exited with code $LASTEXITCODE"; exit 1 }`,
+      `if ($LASTEXITCODE -eq 0) { Write-Output '${REMOTE_POWER_OK_MARKER}'; Start-Sleep -Seconds 15 } else { Write-Output "${REMOTE_POWER_ERR_MARKER}shutdown.exe exited with code $LASTEXITCODE"; Start-Sleep -Seconds 15; exit 1 }`,
     ].join("; ");
     return {
       command: "powershell.exe",
@@ -221,12 +222,12 @@ function windowsCommand(action: PowerAction, delay: number) {
     action === "shutdown"
       ? [
           `& "$env:SystemRoot\\System32\\shutdown.exe" /s /t ${safeDelay}`,
-          `if ($LASTEXITCODE -eq 0) { Write-Output '${REMOTE_POWER_OK_MARKER}' } else { Write-Output "${REMOTE_POWER_ERR_MARKER}shutdown.exe exited with code $LASTEXITCODE"; exit 1 }`,
+          `if ($LASTEXITCODE -eq 0) { Write-Output '${REMOTE_POWER_OK_MARKER}'; Start-Sleep -Seconds 15 } else { Write-Output "${REMOTE_POWER_ERR_MARKER}shutdown.exe exited with code $LASTEXITCODE"; Start-Sleep -Seconds 15; exit 1 }`,
         ].join("; ")
       : [
           `$sleepScript = "Start-Sleep -Seconds ${safeDelay}; Add-Type -AssemblyName System.Windows.Forms; [void][System.Windows.Forms.Application]::SetSuspendState('Suspend', \`$false, \`$false)"`,
           "Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-Command',$sleepScript)",
-          `Write-Output '${REMOTE_POWER_OK_MARKER}'`,
+          `Write-Output '${REMOTE_POWER_OK_MARKER}'; Start-Sleep -Seconds 15`,
         ].join("; ");
   return {
     command: "powershell.exe",
@@ -313,6 +314,7 @@ export async function executeRemotePower(
   const terminal = await target.terminals.create({
     workspaceId: workspace.id,
     name: `Paseo ${titles[action]} · ${host.label}`,
+    size: { rows: 24, cols: 1000 },
     ...spec,
   });
 

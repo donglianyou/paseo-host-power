@@ -48,6 +48,45 @@ function waitMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// The relay host is usually a daemon started by launchd/systemd, whose PATH is
+// narrower than an interactive shell's. Node can be installed on the machine
+// and still be invisible to the spawned terminal; older daemons report that as
+// a silent process exit rather than a create error. Also, Paseo disposes a
+// terminal's buffer as soon as its process exits, so keep the PTY alive with
+// `exec sleep "$hold_sec"` after printing the marker until the caller kills it.
+export const POSIX_NODE_WRAPPER = [
+  'hold_sec=$1',
+  'shift',
+  'node_bin=""',
+  'if command -v node >/dev/null 2>&1; then node_bin=$(command -v node); fi',
+  'if [ -z "$node_bin" ] && [ -n "${PASEO_HOOK_CLI:-}" ]; then',
+  '  candidate="$(dirname "$PASEO_HOOK_CLI")/node"',
+  '  if [ -x "$candidate" ]; then node_bin=$candidate; fi',
+  'fi',
+  'if [ -z "$node_bin" ]; then',
+  '  for candidate in /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node "$HOME/.volta/bin/node" "$HOME/.asdf/shims/node" "$HOME/.local/bin/node" "$HOME/.local/share/mise/shims/node"; do',
+  '    if [ -x "$candidate" ]; then node_bin=$candidate; break; fi',
+  '  done',
+  'fi',
+  'if [ -z "$node_bin" ]; then',
+  '  for candidate in /opt/homebrew/opt/node*/bin/node /usr/local/opt/node*/bin/node "$HOME"/.nvm/versions/node/*/bin/node "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node "$HOME/Library/Application Support/fnm/node-versions/"*/installation/bin/node; do',
+  '    if [ -x "$candidate" ]; then node_bin=$candidate; break; fi',
+  '  done',
+  'fi',
+  'if [ -z "$node_bin" ]; then',
+  `  printf '%s\\n' '${ERR_PREFIX}Node.js not found on the relay host. Install Node.js or add it to the daemon PATH.'`,
+  '  exec sleep "$hold_sec"',
+  'fi',
+  'script=$1',
+  'shift',
+  '"$node_bin" -e "$script" -- "$@"',
+  'status=$?',
+  'if [ "$status" -ne 0 ]; then',
+  `  printf '%s%s\\n' '${ERR_PREFIX}' "Relay Node.js script exited with code $status"`,
+  'fi',
+  'exec sleep "$hold_sec"',
+].join("\n");
+
 export function pickOnlineLanRelayHost(
   knownHosts: readonly KnownHostLike[],
   lanPeers: readonly LanPeer[],
@@ -102,15 +141,26 @@ async function runRemoteNodeJson<T>(
   }
   const directory = workspace.workspaceDirectory || workspace.projectRootPath || "";
   const isWindows = /^(?:[A-Za-z]:[\\/]|\\\\)/.test(directory);
+  const holdSeconds = Math.max(5, Math.ceil(timeoutMs / 1000) + 5);
+  const windowsScript = `${nodeScript}\nsetTimeout(() => {}, ${holdSeconds * 1000});`;
   const terminal = await target.terminals.create({
     workspaceId: workspace.id,
     name,
-    command: isWindows ? "node.exe" : "node",
-    args: ["-e", nodeScript, "--", ...args],
+    // A raw 80-column PTY wraps the marker JSON across rows and makes the
+    // response unparseable, so keep the line wide enough for any result.
+    size: { rows: 24, cols: 1000 },
+    ...(isWindows
+      ? { command: "node.exe", args: ["-e", windowsScript, "--", ...args] }
+      : {
+          command: "/bin/sh",
+          args: ["-c", POSIX_NODE_WRAPPER, "paseo-lan", String(holdSeconds), nodeScript, ...args],
+        }),
   });
 
   const canKill = typeof terminal?.kill === "function";
   const deadline = Date.now() + timeoutMs;
+  let lastLines: readonly string[] = [];
+  let malformedError: string | null = null;
   try {
     if (typeof terminal?.capture !== "function") {
       throw new Error("Remote terminal does not support output capture");
@@ -118,26 +168,67 @@ async function runRemoteNodeJson<T>(
     while (Date.now() <= deadline) {
       const captured = await terminal.capture({ stripAnsi: true });
       const lines = captured.lines ?? [];
-      for (const raw of lines) {
-        const line = raw.trim();
+      lastLines = lines;
+      for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index]!.trim();
         const errIdx = line.indexOf(ERR_PREFIX);
         if (errIdx !== -1) {
           throw new Error(line.slice(errIdx + ERR_PREFIX.length).trim() || "Remote LAN operation failed");
         }
         const okIdx = line.indexOf(OK_PREFIX);
         if (okIdx !== -1) {
-          const jsonText = line.slice(okIdx + OK_PREFIX.length).trim();
-          return JSON.parse(jsonText) as T;
+          const parsed = tryParseMarkerJson<T>(lines, index);
+          if (parsed.ok) {
+            return parsed.value;
+          }
+          malformedError = parsed.error;
         }
       }
       await waitMs(150);
     }
-    throw new Error("Timed out waiting for response from remote LAN host");
+    if (malformedError) {
+      throw new Error(malformedError);
+    }
+    const snippet = lastLines
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(-4)
+      .join(" | ")
+      .slice(-300);
+    throw new Error(
+      snippet
+        ? `Timed out waiting for response from remote LAN host (output: ${snippet})`
+        : "Timed out waiting for response from remote LAN host (no output)",
+    );
   } finally {
     if (canKill) {
       await terminal.kill!().catch(() => {});
     }
   }
+}
+
+function tryParseMarkerJson<T>(
+  lines: readonly string[],
+  startIndex: number,
+): { ok: true; value: T } | { ok: false; error: string } {
+  const line = lines[startIndex] ?? "";
+  const okIdx = line.indexOf(OK_PREFIX);
+  let jsonText = line.slice(okIdx + OK_PREFIX.length).trim();
+  // Older daemons start the PTY at 80 columns despite the requested size; if a
+  // marker has wrapped anyway, rejoin the following rows until it parses.
+  for (let end = startIndex; end < lines.length && end < startIndex + 8; end += 1) {
+    try {
+      return { ok: true, value: JSON.parse(jsonText) as T };
+    } catch {
+      const next = lines[end + 1]?.trim();
+      if (!next) break;
+      jsonText += next;
+    }
+  }
+  return {
+    ok: false,
+    error: `Remote LAN host returned malformed output: ${line.slice(okIdx).trim().slice(0, 200)}`,
+  };
 }
 
 const INSPECT_SCRIPT = [
@@ -211,7 +302,7 @@ const REMOTE_WOL_SCRIPT = [
   "  const targets = Array.from(new Set([broadcast, '255.255.255.255'].filter((v) => v && v.trim())));",
   "  const bindIps = [];",
   "  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {",
-  "    if (/(?:docker|br-|veth|lo|utun|tun|tap|wg|tailscale|vmnet|vbox|wsl)/i.test(name)) continue;",
+  "    if (/(?:docker|br-|veth|lo|utun|tun|tap|wg|tailscale|zerotier|vmnet|vbox|hyper-v|wsl|loopback|bridge|awdl|llw)/i.test(name)) continue;",
   "    for (const a of addrs || []) {",
   "      if (a.family === 'IPv4' && !a.internal) bindIps.push(a.address);",
   "    }",
@@ -226,13 +317,17 @@ const REMOTE_WOL_SCRIPT = [
   "        sock.once('error', reject);",
   "        sock.bind(0, bindIp === '0.0.0.0' ? undefined : bindIp, () => { sock.setBroadcast(true); resolve(); });",
   "      });",
-  "      used.push(bindIp);",
+  "      let ifaceSent = 0;",
   "      for (const dst of targets) {",
   "        for (let i = 0; i < count; i++) {",
-  "          await new Promise((resolve, reject) => sock.send(packet, 0, packet.length, port, dst, (err) => (err ? reject(err) : resolve())));",
-  "          packetsSent++;",
+  "          try {",
+  "            await new Promise((resolve, reject) => sock.send(packet, 0, packet.length, port, dst, (err) => (err ? reject(err) : resolve())));",
+  "            packetsSent++;",
+  "            ifaceSent++;",
+  "          } catch {}",
   "        }",
   "      }",
+  "      if (ifaceSent > 0) used.push(bindIp);",
   "    } catch {} finally { try { sock.close(); } catch {} }",
   "  }",
   "  if (packetsSent === 0) throw new Error('Failed to send UDP Wake-on-LAN packet from LAN relay host');",

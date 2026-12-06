@@ -13,7 +13,7 @@
 - 需要 Paseo `>=0.15.0`，支持 macOS、Windows 与 Linux。日常睡眠、重启、关机与局域网 WOL 无需智能插座、开机棒或 IP-KVM 等额外硬件。
 - **同局域网常驻物理总控主机**：局域网唤醒与局域网探测要求同一局域网（同一广播域）内至少有一台常驻开机的物理设备运行 Paseo 作为总控主机（例如 Mac mini、小主机、NAS、树莓派或常开台式机）。纯云服务器无法跨公网直接唤醒家里或办公室的局域网设备。
 - **WOL 网卡与主板固件要求**：Windows/Linux 从完全关机状态开机唤醒（S5 WOL）基本要求接入有线网线（Ethernet），并在主板 BIOS/UEFI 固件与系统网卡设置中启用 Wake-on-LAN。绝大多数纯 Wi-Fi 无线网卡在关机后会断电，不支持关机唤醒；主板开启 ErP/Deep Sleep 深度节能，或笔记本未接外接电源，也可能导致 WOL 失效。使用前需在插件中保存目标网卡的 MAC 地址、IPv4 地址与子网广播地址；macOS 请在终端执行 `sudo pmset -a womp 1` 开启网络唤醒。
-- **在线状态与系统权限**：总控主机需保持在线；发起远程操作时，Paseo 客户端需连接到目标主机，且目标主机至少有一个活跃的 Paseo 工作区。运行目标主机 Paseo daemon 的系统账户需要相应的系统电源权限（例如 Linux 上的免密 `sudo` 或 `systemd` 权限，macOS 上的 System Events 自动化授权或免密 `sudo`）。
+- **在线状态与系统权限**：总控主机需保持在线；发起远程操作时，Paseo 客户端需连接到目标主机，且目标主机至少有一个活跃的 Paseo 工作区。运行目标主机 Paseo daemon 的系统账户需要相应的系统电源权限（例如 Linux 上的免密 `sudo` 或 `systemd` 权限，macOS 上的 System Events 自动化授权或免密 `sudo`）。通过另一台物理主机代发 Wake-on-LAN 或局域网探测时，会在该中继主机的 Paseo 终端里运行一段内联 Node.js 脚本，因此中继主机的 daemon 环境必须能找到 `node`。
 
 ## 功能、数据访问与限制
 
