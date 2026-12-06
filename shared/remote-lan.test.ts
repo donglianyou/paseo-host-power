@@ -1,6 +1,6 @@
-import type { PaseoApi } from "@getpaseo/client";
 import { describe, expect, it, vi } from "vitest";
 import { LanPeerSchema } from "./contracts";
+import type { RemotePaseoClient } from "./remote-power";
 import {
   inspectRemoteLanHost,
   pickOnlineLanRelayHost,
@@ -34,7 +34,7 @@ function mockTarget(directory: string, outputLine: string) {
   const create = vi.fn().mockResolvedValue({ capture, kill });
   const list = vi.fn().mockResolvedValue({ entries: [{ id: "ws1", workspaceDirectory: directory }] });
   return {
-    api: { workspaces: { list }, terminals: { create } } as unknown as PaseoApi,
+    api: { workspaces: { list }, terminals: { create } } satisfies RemotePaseoClient,
     create,
     kill,
   };

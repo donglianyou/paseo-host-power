@@ -1,4 +1,3 @@
-import type { PaseoApi } from "@getpaseo/client";
 import {
   computeBroadcastAddress,
   isValidIpv4,
@@ -7,7 +6,7 @@ import {
   type LanPeer,
   type PlatformKind,
 } from "./contracts";
-import { isCloudHostLabel } from "./remote-power";
+import { isCloudHostLabel, type RemotePaseoClient } from "./remote-power";
 
 export interface KnownHostLike {
   serverId: string;
@@ -88,7 +87,7 @@ export function pickOnlineLanRelayHost(
 }
 
 async function runRemoteNodeJson<T>(
-  target: PaseoApi,
+  target: RemotePaseoClient,
   name: string,
   nodeScript: string,
   args: string[],
@@ -101,7 +100,7 @@ async function runRemoteNodeJson<T>(
   if (!workspace) {
     throw new Error("Target host has no active workspace; open a workspace on that host first");
   }
-  const directory = workspace.workspaceDirectory || workspace.projectRootPath;
+  const directory = workspace.workspaceDirectory || workspace.projectRootPath || "";
   const isWindows = /^(?:[A-Za-z]:[\\/]|\\\\)/.test(directory);
   const terminal = await target.terminals.create({
     workspaceId: workspace.id,
@@ -110,9 +109,12 @@ async function runRemoteNodeJson<T>(
     args: ["-e", nodeScript, "--", ...args],
   });
 
-  const canKill = Boolean(terminal && typeof terminal.kill === "function");
+  const canKill = typeof terminal?.kill === "function";
   const deadline = Date.now() + timeoutMs;
   try {
+    if (typeof terminal?.capture !== "function") {
+      throw new Error("Remote terminal does not support output capture");
+    }
     while (Date.now() <= deadline) {
       const captured = await terminal.capture({ stripAnsi: true });
       const lines = captured.lines ?? [];
@@ -133,7 +135,7 @@ async function runRemoteNodeJson<T>(
     throw new Error("Timed out waiting for response from remote LAN host");
   } finally {
     if (canKill) {
-      await terminal.kill().catch(() => {});
+      await terminal.kill!().catch(() => {});
     }
   }
 }
@@ -164,7 +166,7 @@ const INSPECT_SCRIPT = [
 ].join("\n");
 
 export async function inspectRemoteLanHost(
-  target: PaseoApi,
+  target: RemotePaseoClient,
   host: { serverId: string; label: string },
 ): Promise<RemoteLanHostInfo> {
   const raw = await runRemoteNodeJson<{
@@ -241,7 +243,7 @@ const REMOTE_WOL_SCRIPT = [
 ].join("\n");
 
 export async function sendRemoteWolViaHost(
-  relayTarget: PaseoApi,
+  relayTarget: RemotePaseoClient,
   relayHost: { serverId: string; label: string },
   input: { mac: string; broadcast?: string; ip?: string; port?: number; count?: number },
 ): Promise<RemoteWolResult> {
@@ -295,7 +297,7 @@ const REMOTE_PROBE_SCRIPT = [
 ].join("\n");
 
 export async function probeRemotePeerViaHost(
-  relayTarget: PaseoApi,
+  relayTarget: RemotePaseoClient,
   relayHost: { serverId: string; label: string },
   input: { ip: string; port: number; timeoutMs?: number },
 ): Promise<RemoteProbeResult> {

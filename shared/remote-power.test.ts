@@ -1,7 +1,6 @@
-import type { PaseoApi } from "@getpaseo/client";
 import { describe, expect, it, vi } from "vitest";
 import { LanPeerSchema, type PowerAction } from "./contracts";
-import { executeRemotePower, remotePowerActions } from "./remote-power";
+import { executeRemotePower, remotePowerActions, type RemotePaseoClient } from "./remote-power";
 
 const host = { serverId: "a", label: "Host A" };
 const desktop = LanPeerSchema.parse({
@@ -17,7 +16,7 @@ function destination(directory: string | null) {
   });
   const create = vi.fn().mockResolvedValue({});
   return {
-    api: { workspaces: { list }, terminals: { create } } as unknown as PaseoApi,
+    api: { workspaces: { list }, terminals: { create } } satisfies RemotePaseoClient,
     list,
     create,
   };

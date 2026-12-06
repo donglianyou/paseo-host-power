@@ -1,5 +1,33 @@
-import type { PaseoApi } from "@getpaseo/client";
 import type { LanPeer, PowerAction } from "./contracts";
+
+export interface RemoteWorkspaceEntry {
+  id: string;
+  workspaceDirectory?: string | null;
+  projectRootPath?: string | null;
+  archivedAt?: string | null;
+  archivingAt?: string | null;
+}
+
+export interface RemoteTerminalHandle {
+  capture?(options?: { stripAnsi?: boolean }): Promise<{ lines?: readonly string[] }>;
+  kill?(): Promise<void>;
+}
+
+export interface RemotePaseoClient {
+  workspaces: {
+    list(options?: { page?: { limit: number } }): Promise<{
+      entries: readonly RemoteWorkspaceEntry[];
+    }>;
+  };
+  terminals: {
+    create(options: {
+      workspaceId: string;
+      name?: string;
+      command?: string;
+      args?: string[];
+    }): Promise<RemoteTerminalHandle>;
+  };
+}
 
 export const REMOTE_POWER_OK_MARKER = "__PASEO_POWER_OK__";
 export const REMOTE_POWER_ERR_MARKER = "__PASEO_POWER_ERR__:";
@@ -240,7 +268,7 @@ function waitMs(ms: number): Promise<void> {
 }
 
 export async function executeRemotePower(
-  target: PaseoApi,
+  target: RemotePaseoClient,
   host: { serverId: string; label: string },
   peer: LanPeer | undefined,
   action: PowerAction,
@@ -264,7 +292,7 @@ export async function executeRemotePower(
   if (!workspace) {
     throw new Error("Target host has no active workspace; open a workspace on that host first");
   }
-  const directory = workspace.workspaceDirectory || workspace.projectRootPath;
+  const directory = workspace.workspaceDirectory || workspace.projectRootPath || "";
   const windows = /^(?:[A-Za-z]:[\\/]|\\\\)/.test(directory);
   if (!windows && !directory.startsWith("/")) {
     throw new Error("Unable to determine the target host's filesystem path");
@@ -288,20 +316,20 @@ export async function executeRemotePower(
     ...spec,
   });
 
-  const canCapture = Boolean(terminal && typeof terminal.capture === "function");
-  const canKill = Boolean(terminal && typeof terminal.kill === "function");
+  const canCapture = typeof terminal?.capture === "function";
+  const canKill = typeof terminal?.kill === "function";
   if (!canCapture) return;
 
   const timeoutMs = options.pollTimeoutMs ?? 6000;
   const intervalMs = options.pollIntervalMs ?? 200;
   const deadline = Date.now() + timeoutMs;
-  let lastLines: string[] = [];
+  let lastLines: readonly string[] = [];
 
   try {
     while (Date.now() <= deadline) {
-      let lines: string[] = [];
+      let lines: readonly string[] = [];
       try {
-        const captured = await terminal.capture({ stripAnsi: true });
+        const captured = await terminal.capture!({ stripAnsi: true });
         lines = captured.lines ?? [];
       } catch (captureError) {
         // Ignore transient capture errors until timeout unless host went away.
@@ -335,7 +363,7 @@ export async function executeRemotePower(
     );
   } finally {
     if (canKill) {
-      await terminal.kill().catch(() => {});
+      await terminal.kill!().catch(() => {});
     }
   }
 }
