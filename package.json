@@ -1,7 +1,7 @@
 {
   "name": "paseo-host-power",
   "private": true,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Manage power actions for paired Paseo hosts from a controller host, with reboot-only protection for cloud servers and Wake-on-LAN for LAN devices.",
   "license": "MIT",
   "type": "module",

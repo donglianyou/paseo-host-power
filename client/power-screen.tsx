@@ -27,6 +27,12 @@ import {
   type PowerAction,
 } from "../shared/contracts";
 import { executeRemotePower, isCloudHostLabel, remotePowerActions } from "../shared/remote-power";
+import {
+  inspectRemoteLanHost,
+  pickOnlineLanRelayHost,
+  probeRemotePeerViaHost,
+  sendRemoteWolViaHost,
+} from "../shared/remote-lan";
 import { messages } from "./messages";
 import { PeerModal } from "./peer-modal";
 import { ActionButton, MetaChip, NoticeBox, StatusPill, SurfaceCard, type Tone } from "./ui-kit";
@@ -238,6 +244,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
 
   const [wakingPeerId, setWakingPeerId] = useState<string | null>(null);
   const [probingPeerId, setProbingPeerId] = useState<string | null>(null);
+  const [registeringRemoteId, setRegisteringRemoteId] = useState<string | null>(null);
   const [probes, setProbes] = useState<Record<string, ProbeSnapshot>>({});
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -344,6 +351,48 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
     [peers, savePeers, toast, appendLog, t],
   );
 
+  const handleRegisterRemoteHost = useCallback(
+    async (target: { serverId: string; label: string }) => {
+      setRegisteringRemoteId(target.serverId);
+      try {
+        const info = await inspectRemoteLanHost(getPaseoClient(target.serverId), target);
+        const nextPeer: LanPeer = {
+          id: `host_${target.serverId}`,
+          label: target.label || info.hostname,
+          serverId: target.serverId,
+          mac: info.mac,
+          ip: info.ip,
+          broadcast: info.broadcast,
+          wolPort: 9,
+          paseoPort: 6767,
+          platform: info.platform,
+          wakeMode: info.platform === "macos" ? "sleep" : "shutdown",
+          notes: `${info.ifaceName} (${info.hostname})`,
+        };
+        const filtered = peers.filter(
+          (p) => p.serverId !== target.serverId && p.mac.toUpperCase() !== info.mac.toUpperCase(),
+        );
+        const ok = await savePeers([nextPeer, ...filtered]);
+        if (ok) {
+          toast.show(t("peers.registeredToast", { label: nextPeer.label, mac: info.mac }), {
+            variant: "success",
+          });
+          appendLog(
+            "success",
+            t("peers.registeredLog", { label: nextPeer.label, mac: info.mac, ip: info.ip }),
+          );
+        }
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        toast.error(t("probe.toastFailed", { error: msg }));
+        appendLog("danger", t("probe.logFailed", { label: target.label, error: msg }));
+      } finally {
+        if (mountedRef.current) setRegisteringRemoteId(null);
+      }
+    },
+    [peers, savePeers, toast, appendLog, t],
+  );
+
   const handleDeletePeer = useCallback(
     async (peer: LanPeer) => {
       const ok = await savePeers(peers.filter((item) => item.id !== peer.id));
@@ -371,11 +420,15 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       (!localCloud || action === "reboot") &&
       (action !== "shutdown" || localInfo.platform !== "macos" || allowMacShutdown),
   );
-  const canUseLan = localInfo?.environment === "physical" && !localCloud;
+  const canSendLocalLan = localInfo?.environment === "physical" && !localCloud;
   const lanPeers = peers.filter((peer) => {
     const target = knownHosts.find((entry) => entry.serverId === peer.serverId);
     return !isCloudHostLabel(peer.label) && !(target && isCloudHostLabel(target.label));
   });
+  const defaultLanRelayHost = useMemo(
+    () => (canSendLocalLan ? null : pickOnlineLanRelayHost(knownHosts, lanPeers, host.id)),
+    [canSendLocalLan, knownHosts, lanPeers, host.id],
+  );
   const confirmedRemote =
     pendingConfirmation?.kind === "remote"
       ? remoteHosts.find((target) => target.serverId === pendingConfirmation.serverId)
@@ -443,11 +496,29 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       }
       setProbingPeerId(peer.id);
       try {
-        const res = await probePeer({
-          ip: peer.ip,
-          port: peer.paseoPort,
-          timeoutMs: 1500,
-        });
+        let res: {
+          tcpReachable: boolean;
+          healthOk: boolean;
+          latencyMs: number | null;
+          error?: string;
+        };
+        if (canSendLocalLan) {
+          res = await probePeer({
+            ip: peer.ip,
+            port: peer.paseoPort,
+            timeoutMs: 1500,
+          });
+        } else {
+          const relay = pickOnlineLanRelayHost(knownHosts, lanPeers, host.id, peer);
+          if (!relay) {
+            throw new Error(t("wol.noLanRelayHost"));
+          }
+          res = await probeRemotePeerViaHost(getPaseoClient(relay.serverId), relay, {
+            ip: peer.ip,
+            port: peer.paseoPort,
+            timeoutMs: 1500,
+          });
+        }
         if (mountedRef.current) {
           setProbes((prev) => ({
             ...prev,
@@ -491,26 +562,48 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
         if (mountedRef.current) setProbingPeerId(null);
       }
     },
-    [probePeer, toast, appendLog, t],
+    [canSendLocalLan, knownHosts, lanPeers, host.id, probePeer, toast, appendLog, t],
   );
 
   const handleSendWol = useCallback(
     async (peer: LanPeer) => {
       setWakingPeerId(peer.id);
+      let senderLabel = host.label;
       try {
-        const res = await sendWol({
-          mac: peer.mac,
-          broadcast: peer.broadcast || undefined,
-          ip: peer.ip || undefined,
-          port: peer.wolPort,
-          count: 3,
-          targetLabel: peer.label,
-        });
-        toast.show(t("wol.sentToast", { host: host.label, label: peer.label }), { variant: "info" });
+        let res: {
+          mac: string;
+          packetsSent: number;
+          targets: string[];
+          boundInterfaces: string[];
+        };
+        if (canSendLocalLan) {
+          res = await sendWol({
+            mac: peer.mac,
+            broadcast: peer.broadcast || undefined,
+            ip: peer.ip || undefined,
+            port: peer.wolPort,
+            count: 3,
+            targetLabel: peer.label,
+          });
+        } else {
+          const relay = pickOnlineLanRelayHost(knownHosts, lanPeers, host.id, peer);
+          if (!relay) {
+            throw new Error(t("wol.noLanRelayHost"));
+          }
+          senderLabel = relay.label;
+          res = await sendRemoteWolViaHost(getPaseoClient(relay.serverId), relay, {
+            mac: peer.mac,
+            broadcast: peer.broadcast || undefined,
+            ip: peer.ip || undefined,
+            port: peer.wolPort,
+            count: 3,
+          });
+        }
+        toast.show(t("wol.sentToast", { host: senderLabel, label: peer.label }), { variant: "info" });
         appendLog(
           "success",
           t("wol.sentLog", {
-            host: host.label,
+            host: senderLabel,
             label: peer.label,
             count: res.packetsSent,
             mac: res.mac,
@@ -584,12 +677,12 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         toast.error(t("wol.failedToast", { error: msg }));
-        appendLog("danger", t("wol.failedLog", { host: host.label, label: peer.label, error: msg }));
+        appendLog("danger", t("wol.failedLog", { host: senderLabel, label: peer.label, error: msg }));
       } finally {
         if (mountedRef.current) setWakingPeerId(null);
       }
     },
-    [sendWol, host.label, toast, appendLog, handleProbePeer, t],
+    [canSendLocalLan, knownHosts, lanPeers, host.id, sendWol, host.label, toast, appendLog, handleProbePeer, t],
   );
 
   const hostStatusMap = useMemo(() => {
@@ -602,9 +695,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
   const isMacHost = localInfo?.platform === "macos";
 
   const localErrorMessage =
-    localInfo?.blockedReason
-      ? t("capabilities.containerBlocked")
-      : localError && t("capabilities.readLocalError", { error: localError });
+    localError ? t("capabilities.readLocalError", { error: localError }) : null;
   const shutdownNoteCode = localInfo?.capabilities.shutdownNoteCode;
   const shutdownNote =
     shutdownNoteCode === "mac_no_wol"
@@ -655,6 +746,22 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                           }
                         />
                       ))}
+                      {!target.peer &&
+                      target.status === "online" &&
+                      !isCloudHostLabel(target.label) ? (
+                        <ActionButton
+                          label={t("wake.registerRemoteHost")}
+                          icon="Plus"
+                          variant="ghost"
+                          size="sm"
+                          theme={theme}
+                          loading={registeringRemoteId === target.serverId}
+                          disabled={settings.status !== "ready" || settings.saving || registeringRemoteId !== null}
+                          onPress={() => {
+                            void handleRegisterRemoteHost(target);
+                          }}
+                        />
+                      ) : null}
                     </View>
                   </View>
                 );
@@ -662,7 +769,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
             </SurfaceCard>
           )}
 
-          {!localInfo || localInfo.blockedReason ? (
+          {!localInfo ? (
             <SurfaceCard theme={theme}>
               {localErrorMessage ? (
                 <NoticeBox
@@ -723,7 +830,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                   label={t("uptime.running", { uptime: formatUptime(t, localInfo.uptimeSeconds) })}
                   theme={theme}
                 />
-                {canUseLan && localInfo.recommendedInterface ? (
+                {canSendLocalLan && localInfo.recommendedInterface ? (
                   <>
                     <MetaChip
                       icon="Network"
@@ -739,7 +846,16 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                 ) : null}
               </View>
 
-              {canUseLan && localInfo.macPmset ? (
+              {localInfo.blockedReason ? (
+                <NoticeBox
+                  tone="warning"
+                  icon="Info"
+                  text={t("capabilities.containerRemoteOnly")}
+                  theme={theme}
+                />
+              ) : null}
+
+              {canSendLocalLan && localInfo.macPmset ? (
                 <View style={styles.chipsRow}>
                   <StatusPill
                     label={
@@ -767,7 +883,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                 </View>
               ) : null}
 
-              {canUseLan && isMacHost && localInfo.macPmset?.womp !== 1 ? (
+              {canSendLocalLan && isMacHost && localInfo.macPmset?.womp !== 1 ? (
                 <NoticeBox
                   tone="warning"
                   icon="AlertTriangle"
@@ -806,7 +922,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                     }
                   />
                 ))}
-                {canUseLan && !isCurrentHostRegistered && localInfo.recommendedInterface ? (
+                {canSendLocalLan && !isCurrentHostRegistered && localInfo.recommendedInterface ? (
                   <ActionButton
                     label={t("capabilities.registerCurrentHost")}
                     icon="Plus"
@@ -819,7 +935,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                     }}
                   />
                 ) : null}
-                {canUseLan && isMacHost && localInfo.macPmset?.womp !== 1 ? (
+                {canSendLocalLan && isMacHost && localInfo.macPmset?.womp !== 1 ? (
                   <ActionButton
                     label={t("pmset.copyWompCommand")}
                     icon="Copy"
@@ -837,7 +953,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
             </SurfaceCard>
           )}
 
-          {canUseLan && (
+          {localInfo && (
             <SurfaceCard theme={theme}>
               <View style={styles.sectionHeader}>
                 <View style={styles.titleRow}>
@@ -861,7 +977,11 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
               </View>
 
               <Text style={[styles.subtitle, { color: theme.colors.foregroundMuted }]}>
-                {t("sections.lanWolSubtitle", { host: host.label })}
+                {canSendLocalLan
+                  ? t("sections.lanWolSubtitle", { host: host.label })
+                  : defaultLanRelayHost
+                    ? t("sections.lanWolRelaySubtitle", { relay: defaultLanRelayHost.label })
+                    : t("sections.lanWolNoRelay")}
               </Text>
 
               {settings.status === "loading" ? (
@@ -1158,24 +1278,20 @@ export function PowerSettingsScreen({ theme, host }: PluginSurfaceProps) {
   const mutedStyle = useMemo(() => ({ color: theme.colors.foregroundMuted }), [theme]);
   const { localInfo, localError, loadLocal } = useLocalPowerInfo(host.id);
 
-  if (localInfo?.blockedReason || localError) {
+  if (localError) {
     return (
       <SettingsSection title={t("settings.title")}>
         <NoticeBox
           tone="danger"
           icon="AlertTriangle"
-          text={localInfo?.blockedReason
-            ? t("capabilities.containerBlocked")
-            : t("capabilities.readLocalError", { error: localError ?? "" })}
+          text={t("capabilities.readLocalError", { error: localError })}
           theme={theme}
         />
-        {localError ? (
-          <SettingsAction
-            label={t("settings.reloadLocalInfo")}
-            actionLabel={t("common.retry")}
-            onPress={() => void loadLocal()}
-          />
-        ) : null}
+        <SettingsAction
+          label={t("settings.reloadLocalInfo")}
+          actionLabel={t("common.retry")}
+          onPress={() => void loadLocal()}
+        />
       </SettingsSection>
     );
   }
@@ -1207,6 +1323,14 @@ export function PowerSettingsScreen({ theme, host }: PluginSurfaceProps) {
       title={t("settings.title")}
       info={t("settings.info", { host: host.label })}
     >
+      {localInfo.blockedReason ? (
+        <NoticeBox
+          tone="warning"
+          icon="Info"
+          text={t("capabilities.containerRemoteOnly")}
+          theme={theme}
+        />
+      ) : null}
       <SettingsCard>
         <SettingsSelect
           label={t("settings.delayLabel")}

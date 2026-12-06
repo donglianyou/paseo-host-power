@@ -50,7 +50,9 @@
     "controllerHost": "コントローラーホスト: {{host}}",
     "lanWol": "LAN Wake-on-LAN (WOL)",
     "lanWolSubtitle": "「{{host}}」から同一 LAN 内のデバイスにマジックパケットを送信します。",
-    "activityLog": "操作ログ"
+    "activityLog": "操作ログ",
+    "lanWolRelaySubtitle": "このコントローラーは対象 LAN 上にありません。Wake-on-LAN と LAN 疎通確認は「{{relay}}」経由で中継されます。",
+    "lanWolNoRelay": "このコントローラーは対象 LAN 上にありません。Wake-on-LAN と LAN 疎通確認を中継するため、対象 LAN 上に少なくとも 1 台の物理 Paseo ホストをオンラインにしてください。"
   },
   "pmset": {
     "wompEnabled": "ネットワークアクセスによるスリープ解除 womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "Mac ハードウェアは完全シャットダウン後の WOL 起動に対応していません。リモート利用ではスリープを推奨します。",
     "macNoWolSudo": "Mac はシャットダウン後に LAN 起動できません。またヘッドレス環境での再起動・シャットダウンには System Events 権限またはパスワードなし sudoers が必要な場合があります。普段はスリープの利用をおすすめします。",
     "registerCurrentHost": "このホストを WOL リストに登録",
-    "readLocalError": "ローカル電源情報の取得に失敗しました: {{error}}"
+    "readLocalError": "ローカル電源情報の取得に失敗しました: {{error}}",
+    "containerRemoteOnly": "このコントローラーはコンテナ内で動作しているため、ローカル電源操作は無効です。リモートホストの電源管理、設定、LAN Wake-on-LAN リレーは引き続き利用できます。"
   },
   "wake": {
     "fromShutdown": "シャットダウンから起動可",
@@ -79,7 +82,8 @@
     "probeButton": "LAN 疎通確認",
     "addDevice": "LAN デバイスを追加",
     "emptyPeers": "LAN デバイスが登録されていません。「LAN デバイスを追加」から MAC アドレスを登録してください。",
-    "readPeersError": "デバイス一覧の読み込みに失敗しました: {{error}}"
+    "readPeersError": "デバイス一覧の読み込みに失敗しました: {{error}}",
+    "registerRemoteHost": "LAN 機器を自動検出して登録"
   },
   "probe": {
     "prefix": "{{time}} LAN 疎通確認:",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "{{label}} の Paseo ヘルスチェックに成功しました",
     "autoCheckUnconfirmed": "[自動確認] {{label}} の Paseo 応答をまだ確認できていません",
     "failedToast": "起動に失敗しました: {{error}}",
-    "failedLog": "[{{host}} → {{label}}] 起動失敗: {{error}}"
+    "failedLog": "[{{host}} → {{label}}] 起動失敗: {{error}}",
+    "noLanRelayHost": "対象 LAN 上に Wake-on-LAN や疎通確認を中継できるオンラインの物理ホストがありません。"
   },
   "power": {
     "localScheduled": "{{seconds}} 秒後に{{action}}を実行するよう予約しました",

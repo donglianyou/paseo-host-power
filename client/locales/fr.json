@@ -50,7 +50,9 @@
     "controllerHost": "Hôte contrôleur : {{host}}",
     "lanWol": "Wake-on-LAN (WOL) sur le réseau local",
     "lanWolSubtitle": "Envoyer des paquets magiques Wake-on-LAN depuis « {{host}} » aux appareils du même réseau local.",
-    "activityLog": "Journal d'activité"
+    "activityLog": "Journal d'activité",
+    "lanWolRelaySubtitle": "Ce contrôleur n'est pas sur le réseau local cible. Wake-on-LAN et les sondes LAN seront relayés via « {{relay}} ».",
+    "lanWolNoRelay": "Ce contrôleur n'est pas sur le réseau local cible. Gardez au moins un hôte physique Paseo en ligne sur le réseau cible pour relayer Wake-on-LAN et les sondes."
   },
   "pmset": {
     "wompEnabled": "Réveil réseau activé womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "Le matériel Mac ne prend pas en charge le Wake-on-LAN après un arrêt complet. Préférez la mise en veille à distance.",
     "macNoWolSudo": "Un Mac éteint ne peut pas être allumé par LAN, et le redémarrage ou l'arrêt sans écran peut nécessiter System Events ou sudoers sans mot de passe. La mise en veille est recommandée.",
     "registerCurrentHost": "Enregistrer cet hôte pour WOL",
-    "readLocalError": "Échec de lecture des informations d'alimentation locales : {{error}}"
+    "readLocalError": "Échec de lecture des informations d'alimentation locales : {{error}}",
+    "containerRemoteOnly": "Cet hôte contrôleur s'exécute dans un conteneur ; les actions d'alimentation locales sont désactivées. Le contrôle distant, les paramètres et le relais Wake-on-LAN restent disponibles."
   },
   "wake": {
     "fromShutdown": "Allumage depuis arrêt",
@@ -79,7 +82,8 @@
     "probeButton": "Tester le LAN",
     "addDevice": "Ajouter un appareil LAN",
     "emptyPeers": "Aucun appareil LAN configuré. Cliquez sur « Ajouter un appareil LAN » et saisissez l'adresse MAC.",
-    "readPeersError": "Échec du chargement de la liste des appareils : {{error}}"
+    "readPeersError": "Échec du chargement de la liste des appareils : {{error}}",
+    "registerRemoteHost": "Détecter et ajouter l'appareil LAN"
   },
   "probe": {
     "prefix": "{{time}} Test LAN :",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "Paseo sur {{label}} est en ligne",
     "autoCheckUnconfirmed": "[Vérification auto] Paseo sur {{label}} pas encore joignable",
     "failedToast": "Échec du réveil : {{error}}",
-    "failedLog": "[{{host}} → {{label}}] Échec du réveil : {{error}}"
+    "failedLog": "[{{host}} → {{label}}] Échec du réveil : {{error}}",
+    "noLanRelayHost": "Aucun hôte physique en ligne n'est disponible sur le réseau cible pour relayer Wake-on-LAN ou les sondes LAN."
   },
   "power": {
     "localScheduled": "Action « {{action}} » planifiée dans {{seconds}} s",

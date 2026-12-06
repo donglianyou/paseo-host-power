@@ -4,7 +4,7 @@ Manage sleep, reboot, shutdown, and Wake-on-LAN for paired Paseo hosts from one 
 
 ## How it works
 
-Install the plugin on your always-on controller computer using the **This host only** scope. The controller host sends local power commands on itself, broadcasts Wake-on-LAN magic packets over UDP to registered LAN devices, checks LAN Paseo health over TCP and HTTP `/api/health`, and submits power commands to other online Paseo hosts through a temporary terminal in an active workspace on the destination host.
+Install the plugin once on any always-on controller host (physical machine, cloud server, or Docker container) using the **This host only** scope. A physical controller host sends local power commands on itself, broadcasts Wake-on-LAN magic packets over UDP to registered LAN devices, and checks LAN Paseo health over TCP and HTTP `/api/health`. When installed on a cloud server or container controller, local power actions on that controller are disabled while settings, remote host power control, one-click remote LAN device detection, and Wake-on-LAN / LAN probing relayed through any online physical Paseo host on the target LAN remain available.
 
 The interface follows Paseo's language setting across all nine supported app languages: English, Simplified Chinese, Japanese, Korean, Spanish, French, Brazilian Portuguese, Russian, and Arabic.
 

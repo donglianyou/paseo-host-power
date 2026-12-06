@@ -50,7 +50,9 @@
     "controllerHost": "Host controlador: {{host}}",
     "lanWol": "Wake-on-LAN (WOL) en red local",
     "lanWolSubtitle": "Envía paquetes mágicos Wake-on-LAN desde «{{host}}» a dispositivos de la misma LAN.",
-    "activityLog": "Registro de actividad"
+    "activityLog": "Registro de actividad",
+    "lanWolRelaySubtitle": "Este controlador no está en la LAN de destino. Wake-on-LAN y las comprobaciones LAN se reenviarán a través de \"{{relay}}\".",
+    "lanWolNoRelay": "Este controlador no está en la LAN de destino. Mantén al menos un host físico de Paseo en línea en la LAN de destino para reenviar Wake-on-LAN y sondeos."
   },
   "pmset": {
     "wompEnabled": "Activar para acceso de red womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "El hardware Mac no admite Wake-on-LAN tras un apagado completo. Usa Suspender para acceso remoto.",
     "macNoWolSudo": "Un Mac apagado no puede encenderse por LAN, y reiniciar o apagar sin pantalla puede requerir permisos de System Events o sudoers sin contraseña. Se recomienda usar Suspender.",
     "registerCurrentHost": "Registrar este host para WOL",
-    "readLocalError": "Error al leer la información local de energía: {{error}}"
+    "readLocalError": "Error al leer la información local de energía: {{error}}",
+    "containerRemoteOnly": "Este controlador se ejecuta dentro de un contenedor, por lo que las acciones de energía locales están desactivadas. El control remoto, los ajustes y el envío de Wake-on-LAN por relevo siguen disponibles."
   },
   "wake": {
     "fromShutdown": "Encender desde apagado",
@@ -79,7 +82,8 @@
     "probeButton": "Comprobar LAN",
     "addDevice": "Agregar dispositivo LAN",
     "emptyPeers": "Aún no hay dispositivos LAN configurados. Haz clic en «Agregar dispositivo LAN» e introduce la dirección MAC.",
-    "readPeersError": "Error al cargar la lista de dispositivos: {{error}}"
+    "readPeersError": "Error al cargar la lista de dispositivos: {{error}}",
+    "registerRemoteHost": "Detectar y añadir dispositivo LAN"
   },
   "probe": {
     "prefix": "{{time}} Comprobación LAN:",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "Paseo en {{label}} está en línea",
     "autoCheckUnconfirmed": "[Comprobación automática] Aún no se confirma Paseo accesible en {{label}}",
     "failedToast": "Error al despertar: {{error}}",
-    "failedLog": "[{{host}} → {{label}}] Error al despertar: {{error}}"
+    "failedLog": "[{{host}} → {{label}}] Error al despertar: {{error}}",
+    "noLanRelayHost": "No hay ningún host físico en línea en la LAN de destino para reenviar Wake-on-LAN o sondeos LAN."
   },
   "power": {
     "localScheduled": "Acción {{action}} programada en {{seconds}} s",

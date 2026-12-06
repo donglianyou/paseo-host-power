@@ -50,7 +50,9 @@
     "controllerHost": "مضيف التحكم: {{host}}",
     "lanWol": "Wake-on-LAN (WOL) للشبكة المحلية",
     "lanWolSubtitle": "إرسال حزم Wake-on-LAN من \"{{host}}\" إلى الأجهزة على نفس الشبكة المحلية.",
-    "activityLog": "سجل النشاط"
+    "activityLog": "سجل النشاط",
+    "lanWolRelaySubtitle": "مضيف التحكم هذا ليس على الشبكة المحلية المستهدفة. سيتم تمرير Wake-on-LAN وفحوصات الشبكة عبر \"{{relay}}\".",
+    "lanWolNoRelay": "مضيف التحكم هذا ليس على الشبكة المحلية المستهدفة. أبقِ مضيف Paseo فعليًا واحدًا على الأقل متصلًا في الشبكة المستهدفة لتمرير Wake-on-LAN والفحوصات."
   },
   "pmset": {
     "wompEnabled": "الإيقاظ عبر الشبكة womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "لا يدعم عتاد Mac التشغيل عبر Wake-on-LAN بعد إيقاف التشغيل الكامل. يُفضّل استخدام السكون عن بُعد.",
     "macNoWolSudo": "لا يمكن تشغيل Mac عبر LAN بعد إيقاف التشغيل الكامل، وقد يتطلب إيقاف التشغيل أو إعادة التشغيل بدون شاشة أذونات System Events أو sudoers بدون كلمة مرور. يُنصح باستخدام السكون.",
     "registerCurrentHost": "تسجيل هذا المضيف في قائمة WOL",
-    "readLocalError": "فشل قراءة معلومات الطاقة المحلية: {{error}}"
+    "readLocalError": "فشل قراءة معلومات الطاقة المحلية: {{error}}",
+    "containerRemoteOnly": "يعمل مضيف التحكم هذا داخل حاوية، لذا تم تعطيل إجراءات الطاقة المحلية. يظل التحكم عن بُعد والإعدادات وتمرير Wake-on-LAN متاحة."
   },
   "wake": {
     "fromShutdown": "تشغيل بعد الإيقاف",
@@ -79,7 +82,8 @@
     "probeButton": "فحص LAN",
     "addDevice": "إضافة جهاز LAN",
     "emptyPeers": "لم تتم إضافة أجهزة LAN بعد. انقر على \"إضافة جهاز LAN\" وأدخل عنوان MAC.",
-    "readPeersError": "فشل تحميل قائمة الأجهزة: {{error}}"
+    "readPeersError": "فشل تحميل قائمة الأجهزة: {{error}}",
+    "registerRemoteHost": "اكتشاف وإضافة جهاز LAN"
   },
   "probe": {
     "prefix": "{{time}} فحص LAN:",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "نجح فحص Paseo للجهاز {{label}}",
     "autoCheckUnconfirmed": "[فحص تلقائي] لم يتم تأكيد استجابة Paseo للجهاز {{label}} بعد",
     "failedToast": "فشل الإيقاظ: {{error}}",
-    "failedLog": "[{{host}} → {{label}}] فشل الإيقاظ: {{error}}"
+    "failedLog": "[{{host}} → {{label}}] فشل الإيقاظ: {{error}}",
+    "noLanRelayHost": "لا يوجد مضيف فعلي متصل في الشبكة المحلية المستهدفة لتمرير Wake-on-LAN أو فحص الشبكة."
   },
   "power": {
     "localScheduled": "تمت جدولة {{action}} خلال {{seconds}} ثوانٍ",

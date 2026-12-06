@@ -50,7 +50,9 @@
     "controllerHost": "总控主机：{{host}}",
     "lanWol": "同局域网设备唤醒（WOL）",
     "lanWolSubtitle": "由「{{host}}」向同一局域网内的设备发送唤醒包。",
-    "activityLog": "操作记录"
+    "activityLog": "操作记录",
+    "lanWolRelaySubtitle": "当前总控不在目标局域网内，将通过在线局域网主机「{{relay}}」代发 Wake-on-LAN 魔术包与局域网探测。",
+    "lanWolNoRelay": "当前总控不在目标局域网内。请至少保持一台目标局域网内的物理主机在线，以代发 Wake-on-LAN 唤醒包与局域网探测。"
   },
   "pmset": {
     "wompEnabled": "网络唤醒 womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "Mac 硬件不支持关机后 WOL 唤醒，远程使用请优先选择「睡眠」。",
     "macNoWolSudo": "Mac 关机后无法局域网唤醒；且无头环境执行关机/重启可能需要 System Events 自动化授权或免密 sudoers。建议日常使用免密「睡眠」。",
     "registerCurrentHost": "登记本机到唤醒列表",
-    "readLocalError": "读取本机电源信息失败：{{error}}"
+    "readLocalError": "读取本机电源信息失败：{{error}}",
+    "containerRemoteOnly": "当前总控主机运行在容器内，本机电源操作已禁用；远程主机电源控制、插件设置与局域网代发唤醒仍可正常使用。"
   },
   "wake": {
     "fromShutdown": "可关机唤醒",
@@ -79,7 +82,8 @@
     "probeButton": "局域网探测",
     "addDevice": "添加局域网设备",
     "emptyPeers": "尚未配置局域网设备。点击「添加局域网设备」并填写要唤醒的设备 MAC 地址。",
-    "readPeersError": "读取设备列表失败：{{error}}"
+    "readPeersError": "读取设备列表失败：{{error}}",
+    "registerRemoteHost": "自动识别并加入局域网设备"
   },
   "probe": {
     "prefix": "{{time}} 局域网探测：",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "{{label}} 的 Paseo 健康检查通过",
     "autoCheckUnconfirmed": "[自动检测] 暂未确认 {{label}} 的 Paseo 可达",
     "failedToast": "唤醒失败：{{error}}",
-    "failedLog": "[{{host}} → {{label}}] 唤醒失败：{{error}}"
+    "failedLog": "[{{host}} → {{label}}] 唤醒失败：{{error}}",
+    "noLanRelayHost": "目标局域网内暂无在线物理主机，无法代发 Wake-on-LAN 唤醒包或执行局域网探测。"
   },
   "power": {
     "localScheduled": "已安排在 {{seconds}} 秒后执行{{action}}",

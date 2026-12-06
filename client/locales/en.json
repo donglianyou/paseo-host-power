@@ -50,7 +50,9 @@
     "controllerHost": "Controller host: {{host}}",
     "lanWol": "LAN Wake-on-LAN (WOL)",
     "lanWolSubtitle": "Send Wake-on-LAN magic packets from \"{{host}}\" to devices on the same LAN.",
-    "activityLog": "Activity log"
+    "activityLog": "Activity log",
+    "lanWolRelaySubtitle": "This controller is not on the target LAN. Wake-on-LAN and LAN probes will be relayed through \"{{relay}}\".",
+    "lanWolNoRelay": "This controller is not on the target LAN. Keep at least one physical Paseo host online on the target LAN to relay Wake-on-LAN and probes."
   },
   "pmset": {
     "wompEnabled": "Wake for network access womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "Mac hardware does not support Wake-on-LAN after a full shutdown. Prefer Sleep for remote use.",
     "macNoWolSudo": "Mac hardware cannot wake over LAN after a full shutdown, and headless reboot/shutdown may require System Events automation or passwordless sudoers. Sleep is recommended for daily remote use.",
     "registerCurrentHost": "Register this host for WOL",
-    "readLocalError": "Failed to read local power info: {{error}}"
+    "readLocalError": "Failed to read local power info: {{error}}",
+    "containerRemoteOnly": "This host runs inside a container, so local power actions are disabled. Remote host power control, settings, and LAN Wake-on-LAN relay remain available."
   },
   "wake": {
     "fromShutdown": "Wake from shutdown",
@@ -79,7 +82,8 @@
     "probeButton": "Probe LAN",
     "addDevice": "Add LAN device",
     "emptyPeers": "No LAN devices configured yet. Click \"Add LAN device\" and enter the target MAC address.",
-    "readPeersError": "Failed to load device list: {{error}}"
+    "readPeersError": "Failed to load device list: {{error}}",
+    "registerRemoteHost": "Detect & add LAN device"
   },
   "probe": {
     "prefix": "{{time}} LAN probe:",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "{{label}} Paseo health check passed",
     "autoCheckUnconfirmed": "[Auto-check] Could not confirm Paseo reachability for {{label}} yet",
     "failedToast": "Wake failed: {{error}}",
-    "failedLog": "[{{host}} → {{label}}] Wake failed: {{error}}"
+    "failedLog": "[{{host}} → {{label}}] Wake failed: {{error}}",
+    "noLanRelayHost": "No online physical host is available on the target LAN to relay Wake-on-LAN or LAN probing."
   },
   "power": {
     "localScheduled": "Scheduled {{action}} in {{seconds}}s",

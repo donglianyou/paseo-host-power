@@ -50,7 +50,9 @@
     "controllerHost": "컨트롤러 호스트: {{host}}",
     "lanWol": "LAN Wake-on-LAN (WOL)",
     "lanWolSubtitle": "\"{{host}}\"에서 같은 LAN의 기기로 WOL 매직 패킷을 전송합니다.",
-    "activityLog": "작업 기록"
+    "activityLog": "작업 기록",
+    "lanWolRelaySubtitle": "이 컨트롤러는 대상 LAN에 있지 않습니다. Wake-on-LAN 및 LAN 프로브는 \"{{relay}}\"을(를) 통해 중계됩니다.",
+    "lanWolNoRelay": "이 컨트롤러는 대상 LAN에 있지 않습니다. Wake-on-LAN과 LAN 프로브를 중계하려면 대상 LAN에 최소 한 대의 물리 Paseo 호스트를 온라인 상태로 유지하세요."
   },
   "pmset": {
     "wompEnabled": "네트워크 깨우기 womp=1",
@@ -68,7 +70,8 @@
     "macNoWol": "Mac 하드웨어는 완전 종료 후 WOL 부팅을 지원하지 않습니다. 원격 사용 시 절전을 권장합니다.",
     "macNoWolSudo": "Mac은 종료 후 LAN으로 켤 수 없으며, 헤드리스 환경에서의 재부팅/종료에는 System Events 권한 또는 비밀번호 없는 sudoers가 필요할 수 있습니다. 일상 원격 사용에는 절전을 권장합니다.",
     "registerCurrentHost": "이 호스트를 WOL 목록에 등록",
-    "readLocalError": "로컬 전원 정보를 읽지 못했습니다: {{error}}"
+    "readLocalError": "로컬 전원 정보를 읽지 못했습니다: {{error}}",
+    "containerRemoteOnly": "이 컨트롤러 호스트는 컨테이너 내부에서 실행 중이므로 로컬 전원 제어는 비활성화됩니다. 원격 호스트 전원 제어, 설정 및 LAN Wake-on-LAN 릴레이는 계속 사용할 수 있습니다."
   },
   "wake": {
     "fromShutdown": "종료 상태 깨우기 가능",
@@ -79,7 +82,8 @@
     "probeButton": "LAN 상태 확인",
     "addDevice": "LAN 기기 추가",
     "emptyPeers": "등록된 LAN 기기가 없습니다. \"LAN 기기 추가\"를 눌러 MAC 주소를 입력하세요.",
-    "readPeersError": "기기 목록을 불러오지 못했습니다: {{error}}"
+    "readPeersError": "기기 목록을 불러오지 못했습니다: {{error}}",
+    "registerRemoteHost": "LAN 기기 자동 감지 및 등록"
   },
   "probe": {
     "prefix": "{{time}} LAN 확인:",
@@ -107,7 +111,8 @@
     "autoCheckPassedToast": "{{label}} Paseo 상태 확인 통과",
     "autoCheckUnconfirmed": "[자동 확인] {{label}}의 Paseo 응답을 아직 확인하지 못했습니다",
     "failedToast": "깨우기 실패: {{error}}",
-    "failedLog": "[{{host}} → {{label}}] 깨우기 실패: {{error}}"
+    "failedLog": "[{{host}} → {{label}}] 깨우기 실패: {{error}}",
+    "noLanRelayHost": "대상 LAN에서 Wake-on-LAN 또는 LAN 프로브를 중계할 온라인 물리 호스트가 없습니다."
   },
   "power": {
     "localScheduled": "{{seconds}}초 후 {{action}}이(가) 예약되었습니다",
