@@ -41,7 +41,15 @@ import {
 } from "../shared/remote-lan";
 import { messages } from "./messages";
 import { PeerModal } from "./peer-modal";
-import { ActionButton, MetaChip, NoticeBox, StatusPill, SurfaceCard, type Tone } from "./ui-kit";
+import {
+  ActionButton,
+  CompactLayout,
+  MetaChip,
+  NoticeBox,
+  StatusPill,
+  SurfaceCard,
+  type Tone,
+} from "./ui-kit";
 
 const remotePower = new RemotePowerGuard();
 
@@ -66,12 +74,16 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   titleRow: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     flexShrink: 1,
   },
   title: {
+    minWidth: 0,
+    maxWidth: "100%",
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: "700",
   },
@@ -80,11 +92,13 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   chipsRow: {
+    maxWidth: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
   },
   actionsRow: {
+    maxWidth: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
@@ -104,6 +118,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   peerTitle: {
+    minWidth: 0,
+    maxWidth: "100%",
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -116,6 +133,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   modalFooter: {
+    flexWrap: "wrap",
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 8,
@@ -707,7 +725,9 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
     return map;
   }, [knownHosts]);
 
-  const padding = layout.compact ? 12 : 20;
+  const [narrow, setNarrow] = useState(false);
+  const compact = layout.compact || narrow;
+  const padding = compact ? 10 : 20;
   const isMacHost = localInfo?.platform === "macos";
 
   const localErrorMessage =
@@ -720,10 +740,13 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
         ? t("capabilities.macNoWolSudo")
         : localInfo?.capabilities.shutdownNote;
 
-  return (
-    <View style={[styles.root, { backgroundColor: theme.colors.surface0 }]}>
+  const content = (
+    <View
+      style={[styles.root, { backgroundColor: theme.colors.surface0 }]}
+      onLayout={({ nativeEvent }) => setNarrow(nativeEvent.layout.width < 500)}
+    >
       <ScrollView style={styles.root} contentContainerStyle={[styles.scrollContent, { padding }]}>
-        <View style={styles.column}>
+        <View style={[styles.column, compact && { gap: 12 }]}>
           {remoteHosts.length > 0 && (
             <SurfaceCard theme={theme}>
               <Text style={[styles.title, { color: theme.colors.foreground }]}>{t("sections.remoteHosts")}</Text>
@@ -732,7 +755,11 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                 return (
                   <View
                     key={target.serverId}
-                    style={[styles.peerCard, { borderColor: theme.colors.border }]}
+                    style={[
+                      styles.peerCard,
+                      compact && { padding: 10 },
+                      { borderColor: theme.colors.border },
+                    ]}
                   >
                     <View style={styles.peerHeader}>
                       <Text style={[styles.peerTitle, { color: theme.colors.foreground }]}>
@@ -743,6 +770,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                     <View style={styles.actionsRow}>
                       {target.actions.map((action) => (
                         <ActionButton
+                          grid
                           key={action}
                           label={t(`actions.${action}`)}
                           icon={powerActionIcons[action]}
@@ -770,6 +798,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                       target.status === "online" &&
                       !isCloudHostLabel(target.label) ? (
                         <ActionButton
+                          grid
                           label={t("wake.registerRemoteHost")}
                           icon="Plus"
                           variant="ghost"
@@ -924,6 +953,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
               <View style={styles.actionsRow}>
                 {localActions.map((action) => (
                   <ActionButton
+                    grid
                     key={action}
                     label={t(`actions.${action}`)}
                     icon={powerActionIcons[action]}
@@ -944,6 +974,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                 ))}
                 {canSendLocalLan && !isCurrentHostRegistered && localInfo.recommendedInterface ? (
                   <ActionButton
+                    grid
                     label={t("capabilities.registerCurrentHost")}
                     icon="Plus"
                     variant="ghost"
@@ -957,6 +988,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                 ) : null}
                 {canSendLocalLan && isMacHost && localInfo.macPmset?.womp !== 1 ? (
                   <ActionButton
+                    grid
                     label={t("pmset.copyWompCommand")}
                     icon="Copy"
                     variant="ghost"
@@ -1038,6 +1070,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                       key={peer.id}
                       style={[
                         styles.peerCard,
+                        compact && { padding: 10 },
                         {
                           backgroundColor: theme.colors.surface0,
                           borderColor: theme.colors.border,
@@ -1108,6 +1141,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                       <View style={styles.actionsRow}>
                         {!isSelf ? (
                           <ActionButton
+                            grid
                             label={
                               t(peer.wakeMode === "shutdown" ? "wake.buttonShutdown" : "wake.buttonSleep")
                             }
@@ -1124,6 +1158,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                         ) : null}
                         {peer.ip ? (
                           <ActionButton
+                            grid
                             label={t("wake.probeButton")}
                             icon="Activity"
                             variant="outline"
@@ -1137,6 +1172,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                           />
                         ) : null}
                         <ActionButton
+                          grid
                           label={t("common.edit")}
                           icon="Pencil"
                           variant="ghost"
@@ -1148,6 +1184,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                           }}
                         />
                         <ActionButton
+                          grid
                           label={t("common.delete")}
                           icon="Trash2"
                           variant="ghost"
@@ -1250,12 +1287,14 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
           )}
           <View style={styles.modalFooter}>
             <ActionButton
+              grid
               label={t("common.cancel")}
               variant="ghost"
               theme={theme}
               onPress={() => setPendingConfirmation(null)}
             />
             <ActionButton
+              grid
               label={
                 pendingConfirmation
                   ? t("power.confirmAction", { action: t(`actions.${pendingConfirmation.action}`) })
@@ -1287,6 +1326,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       />
     </View>
   );
+  return <CompactLayout.Provider value={compact}>{content}</CompactLayout.Provider>;
 }
 
 const DELAY_OPTIONS = [2, 3, 5, 10] as const;

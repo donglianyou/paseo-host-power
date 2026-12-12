@@ -26,6 +26,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   input: {
+    minHeight: 44,
     borderRadius: 8,
     borderWidth: 1,
     paddingHorizontal: 10,
@@ -38,6 +39,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   optionChip: {
+    minHeight: 44,
+    maxWidth: "100%",
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
@@ -48,6 +52,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   footer: {
+    flexWrap: "wrap",
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 8,
@@ -192,6 +197,8 @@ export function PeerModal({
                 const selected = serverId === host.serverId;
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     key={host.serverId}
                     onPress={() => {
                       setServerId(host.serverId);
@@ -317,6 +324,8 @@ export function PeerModal({
               const selected = platform === value;
               return (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                   key={value}
                   onPress={() => {
                     setPlatform(value);
@@ -356,6 +365,8 @@ export function PeerModal({
               const selected = wakeMode === value;
               return (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
                   key={value}
                   onPress={() => setWakeMode(value)}
                   style={[
@@ -409,6 +420,7 @@ export function PeerModal({
           </Text>
           <View style={styles.row}>
             <TextInput
+              keyboardType="number-pad"
               value={wolPort}
               onChangeText={setWolPort}
               placeholder="9"
@@ -416,7 +428,7 @@ export function PeerModal({
               style={[
                 styles.input,
                 {
-                  width: 90,
+                  flex: 1,
                   color: theme.colors.foreground,
                   backgroundColor: theme.colors.surface2,
                   borderColor: theme.colors.border,
@@ -424,6 +436,7 @@ export function PeerModal({
               ]}
             />
             <TextInput
+              keyboardType="number-pad"
               value={paseoPort}
               onChangeText={setPaseoPort}
               placeholder="6767"
@@ -431,7 +444,7 @@ export function PeerModal({
               style={[
                 styles.input,
                 {
-                  width: 100,
+                  flex: 1,
                   color: theme.colors.foreground,
                   backgroundColor: theme.colors.surface2,
                   borderColor: theme.colors.border,
