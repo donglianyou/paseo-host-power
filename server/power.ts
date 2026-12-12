@@ -51,11 +51,15 @@ async function readMacPmset(): Promise<MacPmsetSummary | null> {
   }
 }
 
-async function hasPasswordlessSudoShutdown(): Promise<boolean> {
+async function hasPasswordlessSudoShutdown(action: PowerAction = "shutdown"): Promise<boolean> {
   if (process.platform !== "darwin" && process.platform !== "linux") return false;
   try {
     const target = process.platform === "darwin" ? "/sbin/shutdown" : "/usr/bin/systemctl";
-    await execFileAsync("sudo", ["-n", "-l", target], { timeout: 2000 });
+    const args =
+      process.platform === "darwin"
+        ? [action === "reboot" ? "-r" : "-h", "now"]
+        : [action === "reboot" ? "reboot" : action === "sleep" ? "suspend" : "poweroff"];
+    await execFileAsync("sudo", ["-n", "-l", target, ...args], { timeout: 2000 });
     return true;
   } catch {
     return false;
@@ -154,7 +158,10 @@ export function buildLocalPowerCommand(
     if (action === "sleep") {
       return {
         command: "/bin/sh",
-        args: ["-c", `sleep ${safeDelay} && systemctl suspend`],
+        args: [
+          "-c",
+          `sleep ${safeDelay} && ${options.passwordlessSudo ? "sudo -n " : ""}systemctl suspend`,
+        ],
         method: "linux.systemctl.suspend",
         description: `Linux will suspend in ${safeDelay}s`,
       };
@@ -227,7 +234,8 @@ export class LocalPowerService {
       spawnDetached?: SpawnDetachedFn;
       now?: () => number;
       cooldownMs?: number;
-      checkPasswordlessSudo?: () => Promise<boolean>;
+      checkPasswordlessSudo?: (action?: PowerAction) => Promise<boolean>;
+      allowMacShutdown?: () => Promise<boolean>;
     } = {},
   ) {}
 
@@ -305,12 +313,25 @@ export class LocalPowerService {
     if (!input.confirmed) {
       throw new Error("Confirmation is required before executing a power action");
     }
+    if (
+      !Number.isInteger(input.delaySeconds) ||
+      input.delaySeconds < 1 ||
+      input.delaySeconds > 30
+    ) {
+      throw new Error("Delay must be between 1 and 30 seconds");
+    }
     const now = (this.deps.now ?? Date.now)();
     for (const [id, entry] of this.completedRequests) {
       if (entry.expiresAt <= now) this.completedRequests.delete(id);
     }
     const existing = this.completedRequests.get(input.requestId);
     if (existing) {
+      if (
+        existing.result.action !== input.action ||
+        existing.result.delaySeconds !== input.delaySeconds
+      ) {
+        throw new Error("Request ID was already used for a different power command");
+      }
       return { ...existing.result, status: "deduplicated" };
     }
     if (this.inFlight) {
@@ -324,10 +345,18 @@ export class LocalPowerService {
     this.inFlight = true;
     try {
       const platform = this.deps.platform ?? detectPlatformKind();
+      if (
+        platform === "macos" &&
+        input.action === "shutdown" &&
+        this.deps.allowMacShutdown &&
+        !(await this.deps.allowMacShutdown())
+      ) {
+        throw new Error("Mac shutdown is disabled in settings");
+      }
       const passwordlessSudo =
-        input.action === "sleep"
-          ? false
-          : await (this.deps.checkPasswordlessSudo ?? hasPasswordlessSudoShutdown)();
+        platform === "linux" || (platform === "macos" && input.action !== "sleep")
+          ? await (this.deps.checkPasswordlessSudo ?? hasPasswordlessSudoShutdown)(input.action)
+          : false;
       const spec = buildLocalPowerCommand(platform, input.action, input.delaySeconds, {
         passwordlessSudo,
       });
@@ -340,7 +369,9 @@ export class LocalPowerService {
         method: spec.method,
         message: spec.description,
       };
-      this.cooldownUntil = now + (this.deps.cooldownMs ?? 15_000);
+      this.cooldownUntil =
+        (this.deps.now ?? Date.now)() +
+        Math.max(input.delaySeconds * 1000, this.deps.cooldownMs ?? 15_000);
       this.completedRequests.set(input.requestId, {
         expiresAt: now + 10 * 60_000,
         result,

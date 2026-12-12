@@ -20,8 +20,13 @@ import { LocalPowerService } from "./server/power";
 import { discoverSshCandidates, SshPowerService } from "./server/ssh-power";
 
 export default function contribute(server: PluginServerContext) {
-  server.registerSettings(powerSettings);
-  const powerService = new LocalPowerService();
+  const settings = server.registerSettings(powerSettings);
+  const powerService = new LocalPowerService({
+    async allowMacShutdown() {
+      const current = await settings.read();
+      return current.status === "ready" && current.values.allowMacShutdown;
+    },
+  });
   const sshPowerService = new SshPowerService();
   const aliyunPowerService = new AliyunPowerService();
 

@@ -6,7 +6,7 @@ import {
   type LanPeer,
   type PlatformKind,
 } from "./contracts";
-import { isCloudHostLabel, type RemotePaseoClient } from "./remote-power";
+import { activeWorkspace, isCloudHostLabel, type RemotePaseoClient } from "./remote-power";
 
 export interface KnownHostLike {
   serverId: string;
@@ -93,36 +93,35 @@ export function pickOnlineLanRelayHost(
   controllerHostId: string,
   targetPeer?: Pick<LanPeer, "serverId" | "ip" | "broadcast">,
 ): KnownHostLike | null {
-  const candidates = knownHosts.filter(
-    (entry) =>
-      entry.status === "online" &&
-      entry.serverId !== controllerHostId &&
-      entry.serverId !== targetPeer?.serverId &&
-      !isCloudHostLabel(entry.label),
+  const peers = new Map(
+    lanPeers.filter((peer) => peer.serverId).map((peer) => [peer.serverId, peer]),
   );
-  if (candidates.length === 0) return null;
-
-  const peerByServerId = new Map<string, LanPeer>();
-  for (const peer of lanPeers) {
-    if (peer.serverId) peerByServerId.set(peer.serverId, peer);
-  }
-
-  // Prefer an online registered LAN host sharing the target's broadcast / /24 subnet.
-  if (targetPeer?.broadcast || targetPeer?.ip) {
-    const sameNet = candidates.find((entry) => {
-      const registered = peerByServerId.get(entry.serverId);
-      if (!registered) return false;
-      if (targetPeer.broadcast && registered.broadcast === targetPeer.broadcast) return true;
-      if (targetPeer.ip && registered.ip && sameSubnet(targetPeer.ip, registered.ip, "255.255.255.0")) {
-        return true;
-      }
-      return false;
+  const candidates = knownHosts.filter((host) => {
+    const peer = peers.get(host.serverId);
+    return (
+      host.status === "online" &&
+      host.serverId !== controllerHostId &&
+      host.serverId !== targetPeer?.serverId &&
+      !isCloudHostLabel(host.label) &&
+      (!peer || (!isCloudHostLabel(peer.label) && (!targetPeer?.ip || peer.ip !== targetPeer.ip)))
+    );
+  });
+  const broadcast = targetPeer?.broadcast;
+  const directed = broadcast && broadcast !== "255.255.255.255";
+  const exact =
+    directed && candidates.find((host) => peers.get(host.serverId)?.broadcast === broadcast);
+  if (exact) return exact;
+  const subnet =
+    targetPeer?.ip &&
+    candidates.find((host) => {
+      const ip = peers.get(host.serverId)?.ip;
+      return ip && sameSubnet(targetPeer.ip, ip, "255.255.255.0");
     });
-    if (sameNet) return sameNet;
-  }
-
-  const registeredOnline = candidates.find((entry) => peerByServerId.has(entry.serverId));
-  return registeredOnline ?? candidates[0] ?? null;
+  if (subnet) return subnet;
+  // Avoid sending LAN traffic through a host known to be on another network.
+  if (targetPeer?.ip || directed)
+    return candidates.find((host) => !peers.get(host.serverId)?.ip) ?? null;
+  return candidates.find((host) => peers.has(host.serverId)) ?? candidates[0] ?? null;
 }
 
 async function runRemoteNodeJson<T>(
@@ -132,15 +131,7 @@ async function runRemoteNodeJson<T>(
   args: string[],
   timeoutMs = 10_000,
 ): Promise<T> {
-  const { entries } = await target.workspaces.list({ page: { limit: 10 } });
-  const workspace = entries.find(
-    (entry) => !("archivedAt" in entry && entry.archivedAt) && !entry.archivingAt,
-  );
-  if (!workspace) {
-    throw new Error("Target host has no active workspace; open a workspace on that host first");
-  }
-  const directory = workspace.workspaceDirectory || workspace.projectRootPath || "";
-  const isWindows = /^(?:[A-Za-z]:[\\/]|\\\\)/.test(directory);
+  const { workspace, windows: isWindows } = await activeWorkspace(target);
   const holdSeconds = Math.max(5, Math.ceil(timeoutMs / 1000) + 5);
   const windowsScript = `${nodeScript}\nsetTimeout(() => {}, ${holdSeconds * 1000});`;
   const terminal = await target.terminals.create({
@@ -234,6 +225,8 @@ function tryParseMarkerJson<T>(
 const INSPECT_SCRIPT = [
   "const os = require('os');",
   "try {",
+  "  const fs = require('node:fs');",
+  "  if (process.platform==='linux' && (fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv') || process.env.KUBERNETES_SERVICE_HOST)) throw new Error('Cannot register a container as a LAN device');",
   "  const ifaces = os.networkInterfaces();",
   "  const list = [];",
   "  for (const [name, addrs] of Object.entries(ifaces)) {",
@@ -241,8 +234,9 @@ const INSPECT_SCRIPT = [
   "      if (a.family !== 'IPv4' || a.internal) continue;",
   "      const mac = String(a.mac || '').toUpperCase();",
   "      if (!mac || mac === '00:00:00:00:00:00') continue;",
-  "      const virtualRe = /(?:docker|br-|veth|lo|utun|tun|tap|wg|tailscale|zerotier|vmnet|vbox|hyper-v|wsl|loopback|bridge|awdl|llw)/i;",
-  "      const score = virtualRe.test(name) ? 0 : (/^(?:en0|eth0|ethernet|enp|eno)/i.test(name) ? 3 : 2);",
+  "      const virtualRe = /(?:docker|br-|veth|^lo\\d*$|vmware|virtualbox|wireguard|utun|tun|tap|wg|tailscale|zerotier|vmnet|vbox|hyper-v|wsl|loopback|bridge|awdl|llw)/i;",
+  "      if (virtualRe.test(name) || a.address.startsWith('169.254.')) continue;",
+  "      const score = /^(?:eth|ethernet|enp|eno|ens)/i.test(name) ? 3 : 2;",
   "      list.push({ name, ip: a.address, netmask: a.netmask || '255.255.255.0', mac, score });",
   "    }",
   "  }",
@@ -273,15 +267,15 @@ export async function inspectRemoteLanHost(
   if (!normalizedMac) {
     throw new Error("Remote host did not return a valid MAC address");
   }
-  const broadcast =
-    computeBroadcastAddress(raw.ip, raw.netmask) ??
-    (isValidIpv4(raw.ip) ? `${raw.ip.split(".").slice(0, 3).join(".")}.255` : "192.168.1.255");
+  const broadcast = computeBroadcastAddress(raw.ip, raw.netmask);
+  if (!broadcast || broadcast === raw.ip || normalizedMac === "00:00:00:00:00:00")
+    throw new Error("Invalid LAN interface");
 
   return {
     platform: raw.platform,
     hostname: raw.hostname || host.label,
     mac: normalizedMac,
-    ip: isValidIpv4(raw.ip) ? raw.ip : "",
+    ip: raw.ip,
     broadcast,
     ifaceName: raw.ifaceName || "LAN",
   };
@@ -299,17 +293,17 @@ const REMOTE_WOL_SCRIPT = [
   "  for (let i = 0; i < 16; i++) macBytes.copy(packet, 6 + i * 6);",
   "  const port = Number.parseInt(portRaw || '9', 10) || 9;",
   "  const count = Math.min(6, Math.max(1, Number.parseInt(countRaw || '3', 10) || 3));",
-  "  const targets = Array.from(new Set([broadcast, '255.255.255.255'].filter((v) => v && v.trim())));",
+  "  const targets = Array.from(new Set([broadcast, ip, '255.255.255.255'].filter((v) => v && v.trim())));",
   "  const bindIps = [];",
   "  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {",
-  "    if (/(?:docker|br-|veth|lo|utun|tun|tap|wg|tailscale|zerotier|vmnet|vbox|hyper-v|wsl|loopback|bridge|awdl|llw)/i.test(name)) continue;",
+  "    if (/(?:docker|br-|veth|^lo\\d*$|vmware|virtualbox|wireguard|utun|tun|tap|wg|tailscale|zerotier|vmnet|vbox|hyper-v|wsl|loopback|bridge|awdl|llw)/i.test(name)) continue;",
   "    for (const a of addrs || []) {",
   "      if (a.family === 'IPv4' && !a.internal) bindIps.push(a.address);",
   "    }",
   "  }",
   "  const senders = bindIps.length > 0 ? bindIps : ['0.0.0.0'];",
   "  let packetsSent = 0;",
-  "  const used = [];",
+  "  const used = [], delivered = new Set();",
   "  for (const bindIp of senders) {",
   "    const sock = dgram.createSocket('udp4');",
   "    try {",
@@ -322,7 +316,7 @@ const REMOTE_WOL_SCRIPT = [
   "        for (let i = 0; i < count; i++) {",
   "          try {",
   "            await new Promise((resolve, reject) => sock.send(packet, 0, packet.length, port, dst, (err) => (err ? reject(err) : resolve())));",
-  "            packetsSent++;",
+  "            delivered.add(dst); packetsSent++;",
   "            ifaceSent++;",
   "          } catch {}",
   "        }",
@@ -331,7 +325,7 @@ const REMOTE_WOL_SCRIPT = [
   "    } catch {} finally { try { sock.close(); } catch {} }",
   "  }",
   "  if (packetsSent === 0) throw new Error('Failed to send UDP Wake-on-LAN packet from LAN relay host');",
-  `  console.log('${OK_PREFIX}' + JSON.stringify({ ok: true, mac: macRaw, packetsSent, targets, boundInterfaces: used }));`,
+  `  console.log('${OK_PREFIX}' + JSON.stringify({ ok: true, mac: macRaw, packetsSent, targets: Array.from(delivered), boundInterfaces: used }));`,
   "})().catch((e) => {",
   `  console.log('${ERR_PREFIX}' + String(e && e.message || e));`,
   "});",
@@ -344,10 +338,17 @@ export async function sendRemoteWolViaHost(
 ): Promise<RemoteWolResult> {
   const mac = normalizeMacAddress(input.mac);
   if (!mac) throw new Error("Invalid MAC address format");
-  const broadcast = input.broadcast && isValidIpv4(input.broadcast) ? input.broadcast.trim() : "255.255.255.255";
+  if (input.broadcast && !isValidIpv4(input.broadcast))
+    throw new Error("Invalid broadcast address");
+  if (input.ip && !isValidIpv4(input.ip)) throw new Error("Invalid IPv4 address");
+  const broadcast =
+    input.broadcast && isValidIpv4(input.broadcast) ? input.broadcast.trim() : "255.255.255.255";
   const ip = input.ip && isValidIpv4(input.ip) ? input.ip.trim() : "";
   const port = input.port ?? 9;
   const count = input.count ?? 3;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid WOL port");
+  if (!Number.isInteger(count) || count < 1 || count > 6)
+    throw new Error("Invalid WOL packet count");
 
   const res = await runRemoteNodeJson<Omit<RemoteWolResult, "relayHostLabel">>(
     relayTarget,
@@ -399,11 +400,14 @@ export async function probeRemotePeerViaHost(
   if (!isValidIpv4(input.ip)) {
     throw new Error("Invalid IPv4 address");
   }
+  if (!Number.isInteger(input.port) || input.port < 1 || input.port > 65535)
+    throw new Error("Invalid probe port");
+  const timeoutMs = Math.min(5000, Math.max(300, input.timeoutMs ?? 1500));
   return runRemoteNodeJson<RemoteProbeResult>(
     relayTarget,
     `Paseo Probe Relay · ${relayHost.label}`,
     REMOTE_PROBE_SCRIPT,
-    [input.ip.trim(), String(input.port), String(input.timeoutMs ?? 1500)],
-    10_000,
+    [input.ip.trim(), String(input.port), String(timeoutMs)],
+    Math.max(10000, timeoutMs * 2 + 3000),
   );
 }

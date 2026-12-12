@@ -26,7 +26,13 @@ import {
   type LocalPowerInfo,
   type PowerAction,
 } from "../shared/contracts";
-import { executeRemotePower, isCloudHostLabel, remotePowerActions } from "../shared/remote-power";
+import {
+  RemotePowerGuard,
+  activeWorkspace,
+  executeRemotePower,
+  isCloudHostLabel,
+  remotePowerActions,
+} from "../shared/remote-power";
 import {
   inspectRemoteLanHost,
   pickOnlineLanRelayHost,
@@ -36,6 +42,8 @@ import {
 import { messages } from "./messages";
 import { PeerModal } from "./peer-modal";
 import { ActionButton, MetaChip, NoticeBox, StatusPill, SurfaceCard, type Tone } from "./ui-kit";
+
+const remotePower = new RemotePowerGuard();
 
 const styles = StyleSheet.create({
   root: {
@@ -251,11 +259,13 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
   const [editingPeer, setEditingPeer] = useState<LanPeer | null>(null);
   const [logs, setLogs] = useState<ActivityEntry[]>([]);
 
+  const wakes = useRef(new Map<string, symbol>());
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      wakes.current.clear();
     };
   }, []);
 
@@ -434,6 +444,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       ? remoteHosts.find((target) => target.serverId === pendingConfirmation.serverId)
       : undefined;
   const canConfirmPower =
+    settings.status === "ready" &&
     pendingConfirmation &&
     (pendingConfirmation.kind === "remote"
       ? confirmedRemote?.status === "online" &&
@@ -466,13 +477,15 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
         toast.show(message, { variant: "success" });
         appendLog("warning", t("power.localLog", { label, message, method: result.method }));
       } else if (confirmedRemote) {
-        await executeRemotePower(
-          getPaseoClient(serverId),
-          confirmedRemote,
-          confirmedRemote.peer,
-          action,
-          defaultDelay,
-          allowMacShutdown,
+        await remotePower.submit(serverId, defaultDelay, () =>
+          executeRemotePower(
+            getPaseoClient(serverId),
+            confirmedRemote,
+            confirmedRemote.peer,
+            action,
+            defaultDelay,
+            allowMacShutdown,
+          ),
         );
         const message = t("power.remoteSubmitted", { label, action: actionName });
         toast.show(message, { variant: "info" });
@@ -494,7 +507,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
         if (!silent) toast.error(t("probe.missingIp"));
         return null;
       }
-      setProbingPeerId(peer.id);
+      if (!silent) setProbingPeerId(peer.id);
       try {
         let res: {
           tcpReachable: boolean;
@@ -559,7 +572,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
         }
         return null;
       } finally {
-        if (mountedRef.current) setProbingPeerId(null);
+        if (!silent && mountedRef.current) setProbingPeerId(null);
       }
     },
     [canSendLocalLan, knownHosts, lanPeers, host.id, probePeer, toast, appendLog, t],
@@ -567,6 +580,9 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
 
   const handleSendWol = useCallback(
     async (peer: LanPeer) => {
+      const wake = Symbol();
+      wakes.current.set(peer.id, wake);
+      const active = () => mountedRef.current && wakes.current.get(peer.id) === wake;
       setWakingPeerId(peer.id);
       let senderLabel = host.label;
       try {
@@ -624,14 +640,13 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
               0, 4_000, 6_000, 8_000, 10_000, 12_000, 15_000, 20_000, 20_000, 20_000,
             ]) {
               if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
-              if (!mountedRef.current) return;
+              if (!active()) return;
               if (macWakePending) {
                 try {
                   const target = getPaseoClient(macHostId);
-                  const {
-                    entries: [workspace],
-                  } = await target.workspaces.list({ page: { limit: 1 } });
-                  if (!workspace) throw new Error(t("wol.macWakeNoWorkspace"));
+                  const { workspace, windows } = await activeWorkspace(target);
+                  if (!active()) return;
+                  if (windows) throw new Error(t("wol.macWakeNoWorkspace"));
                   // A network wake can leave the Mac running with its display and UI asleep.
                   await target.terminals.create({
                     workspaceId: workspace.id,
@@ -640,7 +655,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                     args: ["-u", "-t", "5"],
                   });
                   macWakePending = false;
-                  if (mountedRef.current) {
+                  if (active()) {
                     appendLog("success", t("wol.macWakeSuccess", { label: peer.label }));
                     toast.show(t("wol.macWakeSuccess", { label: peer.label }), { variant: "success" });
                   }
@@ -648,8 +663,9 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                   macWakeError = error instanceof Error ? error.message : String(error);
                 }
               }
-              if (healthPending && waitMs && mountedRef.current) {
+              if (healthPending && waitMs && active()) {
                 const check = await handleProbePeer(peer, true);
+                if (!active()) return;
                 if (check?.healthOk) {
                   healthPending = false;
                   appendLog(
@@ -666,7 +682,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
               }
               if (!healthPending && !macWakePending) return;
             }
-            if (!mountedRef.current) return;
+            if (!active()) return;
             if (healthPending)
               appendLog("warning", t("wol.autoCheckUnconfirmed", { label: peer.label }));
             if (macWakePending) {
@@ -735,7 +751,11 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                           loading={
                             executing?.serverId === target.serverId && executing.action === action
                           }
-                          disabled={target.status !== "online" || executing !== null}
+                          disabled={
+                            settings.status !== "ready" ||
+                            target.status !== "online" ||
+                            executing !== null
+                          }
                           onPress={() =>
                             setPendingConfirmation({
                               kind: "remote",
@@ -911,7 +931,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                     size="md"
                     theme={theme}
                     loading={executing?.serverId === host.id && executing.action === action}
-                    disabled={!localOnline || executing !== null}
+                    disabled={settings.status !== "ready" || !localOnline || executing !== null}
                     onPress={() =>
                       setPendingConfirmation({
                         kind: "local",
@@ -1330,6 +1350,9 @@ export function PowerSettingsScreen({ theme, host }: PluginSurfaceProps) {
           text={t("capabilities.containerRemoteOnly")}
           theme={theme}
         />
+      ) : null}
+      {settings.saveError ? (
+        <NoticeBox theme={theme} tone="danger" icon="AlertTriangle" text={settings.saveError} />
       ) : null}
       <SettingsCard>
         <SettingsSelect

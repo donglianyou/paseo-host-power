@@ -30,7 +30,7 @@ const VIRTUAL_NAME_PATTERNS = [
   /awdl/i,
   /llw/i,
   /bridge/i,
-  /lo\d*/i,
+  /^lo\d*(?:\s|$)/i,
   /loopback/i,
   /tap/i,
   /tun/i,

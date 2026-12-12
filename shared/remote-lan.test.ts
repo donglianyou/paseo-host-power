@@ -215,3 +215,28 @@ describe("remote LAN relay", () => {
     expect(kill).toHaveBeenCalledTimes(1);
   });
 });
+
+it("does not choose a relay registered on a different LAN or a target with no matching ID", () => {
+  const hosts = [
+    { serverId: "other", label: "Other", status: "online" },
+    { serverId: "srv_mac", label: "Mac", status: "online" },
+  ];
+  const peers = [
+    { ...macPeer, serverId: "other", ip: "10.0.1.2", broadcast: "10.0.1.255" },
+    macPeer,
+  ];
+  expect(pickOnlineLanRelayHost(hosts, peers, "control", { ...macPeer, serverId: "" })).toBeNull();
+});
+
+it("refuses invalid relay input and missing path before creating a terminal", async () => {
+  const { api, create } = mockTarget("", "");
+  const host = { serverId: "lan", label: "LAN" };
+  await expect(
+    sendRemoteWolViaHost(api, host, { mac: winPeer.mac, broadcast: "abc" }),
+  ).rejects.toThrow(/broadcast/i);
+  await expect(probeRemotePeerViaHost(api, host, { ip: winPeer.ip, port: 0 })).rejects.toThrow(
+    /port/i,
+  );
+  await expect(inspectRemoteLanHost(api, host)).rejects.toThrow(/path/i);
+  expect(create).not.toHaveBeenCalled();
+});

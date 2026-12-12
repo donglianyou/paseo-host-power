@@ -160,6 +160,8 @@ describe("host-power contracts and WOL helpers", () => {
 
   it("classifies virtual, wifi, and wired adapters accurately", () => {
     expect(classifyInterfaceKind("vEthernet (WSL)")).toBe("virtual");
+    expect(classifyInterfaceKind("Local Area Connection", "Ethernet")).toBe("wired");
+    expect(classifyInterfaceKind("lo0")).toBe("virtual");
     expect(classifyInterfaceKind("utun4")).toBe("virtual");
     expect(classifyInterfaceKind("en0", "Wi-Fi")).toBe("wifi");
     expect(classifyInterfaceKind("en0", "Ethernet")).toBe("wired");
@@ -299,4 +301,41 @@ Currently in use:
     ).rejects.toThrow(/Confirmation is required/i);
     expect(spawnDetached).not.toHaveBeenCalled();
   });
+});
+
+it("keeps a delayed action exclusive and rejects conflicting request IDs", async () => {
+  let now = 1;
+  const spawnDetached = vi.fn();
+  const service = new LocalPowerService({ platform: "windows", now: () => now, spawnDetached });
+  const input = {
+    action: "reboot" as const,
+    delaySeconds: 30,
+    confirmed: true,
+    requestId: "request-long",
+  };
+  await service.executeLocal(input);
+  now += 16000;
+  await expect(service.executeLocal({ ...input, action: "shutdown" })).rejects.toThrow(/request/i);
+  await expect(service.executeLocal({ ...input, requestId: "another-id" })).rejects.toThrow(
+    /cooldown/i,
+  );
+  expect(spawnDetached).toHaveBeenCalledOnce();
+});
+
+it("enforces the macOS shutdown preference on the daemon", async () => {
+  const spawnDetached = vi.fn();
+  const service = new LocalPowerService({
+    platform: "macos",
+    spawnDetached,
+    allowMacShutdown: async () => false,
+  });
+  await expect(
+    service.executeLocal({
+      action: "shutdown",
+      delaySeconds: 3,
+      confirmed: true,
+      requestId: "mac-block",
+    }),
+  ).rejects.toThrow(/disabled/);
+  expect(spawnDetached).not.toHaveBeenCalled();
 });

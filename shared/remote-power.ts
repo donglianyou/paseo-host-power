@@ -111,13 +111,13 @@ case "$(uname -s)" in
     schedule_detached /usr/bin/osascript -e "$apple_event"
     ;;
   Linux)
-    if [ -e /.dockerenv ] || [ -e /run/.containerenv ] || [ -s /run/systemd/container ] ||
+    if [ -n "\${KUBERNETES_SERVICE_HOST:-}" ] || [ -e /.dockerenv ] || [ -e /run/.containerenv ] || [ -s /run/systemd/container ] ||
        systemd-detect-virt --container --quiet 2>/dev/null ||
        grep -Eq 'docker|kubepods|libpod|lxc' /proc/1/cgroup 2>/dev/null; then
       fail 'Target Paseo daemon is running inside a container and cannot control host power directly; use an SSH host route or cloud provider API instead'
     fi
     if [ "$action" != reboot ]; then
-      if grep -Eiq 'amazon ec2|google compute engine|alibaba cloud|tencent cloud|oracle ?cloud|digitalocean|hetzner|vultr|linode|huawei cloud|scaleway|ovhcloud' /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/board_vendor 2>/dev/null ||
+      if grep -Eiq 'amazon ec2|google compute engine|alibaba cloud|tencent cloud|oracle ?cloud|digitalocean|hetzner|vultr|linode|huawei cloud|scaleway|ovhcloud' /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name /sys/class/dmi/id/product_version /sys/class/dmi/id/bios_vendor /sys/class/dmi/id/board_vendor 2>/dev/null ||
          grep -Eiq '^(akamai|aliyun|aws|azure|digitalocean|ec2|gce|google|hetzner|huaweicloud|ibmcloud|linode|nifcloud|oci|oracle|scaleway|tencentcloud|vultr)$' /run/cloud-init/cloud-id 2>/dev/null; then
         fail 'Cloud hosts only support reboot'
       fi
@@ -248,11 +248,11 @@ export function parseRemotePowerOutput(lines: readonly string[]):
     const line = rawLine.trim();
     if (!line) continue;
     const errIdx = line.indexOf(REMOTE_POWER_ERR_MARKER);
-    if (errIdx !== -1) {
+    if (errIdx === 0) {
       const msg = line.slice(errIdx + REMOTE_POWER_ERR_MARKER.length).trim();
       return { status: "error", message: msg || "Remote host rejected the power action" };
     }
-    if (line.includes(REMOTE_POWER_OK_MARKER)) {
+    if (line === REMOTE_POWER_OK_MARKER) {
       return { status: "ok" };
     }
   }
@@ -286,18 +286,7 @@ export async function executeRemotePower(
   if (!Number.isInteger(delaySeconds) || delaySeconds < 1 || delaySeconds > 30) {
     throw new Error("Delay must be between 1 and 30 seconds");
   }
-  const { entries } = await target.workspaces.list({ page: { limit: 10 } });
-  const workspace = entries.find(
-    (entry) => !("archivedAt" in entry && entry.archivedAt) && !entry.archivingAt,
-  );
-  if (!workspace) {
-    throw new Error("Target host has no active workspace; open a workspace on that host first");
-  }
-  const directory = workspace.workspaceDirectory || workspace.projectRootPath || "";
-  const windows = /^(?:[A-Za-z]:[\\/]|\\\\)/.test(directory);
-  if (!windows && !directory.startsWith("/")) {
-    throw new Error("Unable to determine the target host's filesystem path");
-  }
+  const { workspace, windows } = await activeWorkspace(target);
   const spec = windows
     ? windowsCommand(action, delaySeconds)
     : {
@@ -320,14 +309,18 @@ export async function executeRemotePower(
 
   const canCapture = typeof terminal?.capture === "function";
   const canKill = typeof terminal?.kill === "function";
-  if (!canCapture) return;
 
   const timeoutMs = options.pollTimeoutMs ?? 6000;
   const intervalMs = options.pollIntervalMs ?? 200;
   const deadline = Date.now() + timeoutMs;
   let lastLines: readonly string[] = [];
+  let captureErrorMessage = "";
 
   try {
+    if (!canCapture)
+      throw new Error(
+        "Unable to confirm execution on the target host. Check its status before retrying.",
+      );
     while (Date.now() <= deadline) {
       let lines: readonly string[] = [];
       try {
@@ -336,10 +329,10 @@ export async function executeRemotePower(
       } catch (captureError) {
         // Ignore transient capture errors until timeout unless host went away.
         const msg = captureError instanceof Error ? captureError.message : String(captureError);
-        if (/not found|unknown terminal/i.test(msg)) {
-          break;
-        }
-        throw new Error(`Unable to confirm execution status on target host: ${msg}`);
+        captureErrorMessage = msg;
+        if (/not found|unknown terminal/i.test(msg) || Date.now() + intervalMs > deadline) break;
+        await waitMs(intervalMs);
+        continue;
       }
       lastLines = lines;
       const parsed = parseRemotePowerOutput(lines);
@@ -353,11 +346,13 @@ export async function executeRemotePower(
       await waitMs(intervalMs);
     }
 
-    const snippet = lastLines
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .slice(-3)
-      .join(" | ");
+    const snippet =
+      captureErrorMessage ||
+      lastLines
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(-3)
+        .join(" | ");
     throw new Error(
       snippet
         ? `Remote host did not confirm ${titles[action]} command (output: ${snippet})`
@@ -366,6 +361,43 @@ export async function executeRemotePower(
   } finally {
     if (canKill) {
       await terminal.kill!().catch(() => {});
+    }
+  }
+}
+
+export async function activeWorkspace(target: RemotePaseoClient) {
+  const { entries } = await target.workspaces.list({ page: { limit: 100 } });
+  const available = entries.filter((entry) => entry.id && !entry.archivedAt && !entry.archivingAt);
+  const windowsPath = /^(?:[A-Za-z]:[\\/]|\\\\)/;
+  if (!available.length) {
+    throw new Error("Target host has no active workspace; open a workspace on that host first");
+  }
+  const workspace = available.find((entry) => {
+    const directory = entry.workspaceDirectory || entry.projectRootPath || "";
+    return windowsPath.test(directory) || directory.startsWith("/");
+  });
+  if (!workspace) throw new Error("Unable to determine the target host's filesystem path");
+  const windows = windowsPath.test(workspace.workspaceDirectory || workspace.projectRootPath || "");
+  return { workspace, windows };
+}
+
+// Keep the guard across screen remounts. A lost acknowledgement may still mean
+// the target scheduled the command, so leave the delay in force after dispatch.
+export class RemotePowerGuard {
+  private readonly until = new Map<string, number>();
+
+  async submit(id: string, delay: number, dispatch: () => Promise<void>) {
+    const now = Date.now();
+    for (const [host, expiry] of this.until) if (expiry <= now) this.until.delete(host);
+    if (this.until.has(id))
+      throw new Error(
+        "Another power request is pending for this host. Check its status before retrying.",
+      );
+    this.until.set(id, Infinity);
+    try {
+      await dispatch();
+    } finally {
+      this.until.set(id, Date.now() + Math.max(15000, delay * 1000));
     }
   }
 }
