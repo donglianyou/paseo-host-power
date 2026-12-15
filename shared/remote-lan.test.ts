@@ -240,3 +240,55 @@ it("refuses invalid relay input and missing path before creating a terminal", as
   await expect(inspectRemoteLanHost(api, host)).rejects.toThrow(/path/i);
   expect(create).not.toHaveBeenCalled();
 });
+
+it("rejects conflicting directed broadcasts even when the addresses share a /24", () => {
+  const relay = { serverId: "srv_mac", label: "Mac", status: "online" };
+  const target = { ...winPeer, ip: "192.168.1.150", broadcast: "192.168.1.255" };
+  const other = { ...macPeer, broadcast: "192.168.1.127" };
+  for (const ip of [other.ip, ""]) {
+    expect(pickOnlineLanRelayHost([relay], [{ ...other, ip }], "control", target)).toBeNull();
+  }
+  expect(pickOnlineLanRelayHost([relay], [{ ...other, broadcast: "" }], "control", target)).toBe(
+    relay,
+  );
+  expect(pickOnlineLanRelayHost([relay], [], "control", target)).toBe(relay);
+});
+
+it("retries only the relay capture after a transient error and ignores echoed markers", async () => {
+  const { api, create, capture, kill } = mockTarget("/srv", "");
+  capture
+    .mockRejectedValueOnce(new Error("transient network error"))
+    .mockResolvedValueOnce({ lines: ["console.log('__PASEO_LAN_ERR__:' + error)"] })
+    .mockResolvedValueOnce({ lines: ['__PASEO_LAN_OK__:{"tcpReachable":true,"healthOk":true}'] });
+  const result = await probeRemotePeerViaHost(
+    api,
+    { serverId: "relay", label: "Relay" },
+    { ip: winPeer.ip, port: 6767 },
+  );
+  expect(result.healthOk).toBe(true);
+  expect(create).toHaveBeenCalledOnce();
+  expect(kill).toHaveBeenCalledOnce();
+});
+
+it("stops waiting for a stalled relay capture and cleanup at the deadline", async () => {
+  vi.useFakeTimers();
+  try {
+    const { api, create, capture, kill } = mockTarget("/srv", "");
+    capture.mockReturnValue(new Promise<never>(() => {}));
+    kill.mockReturnValue(new Promise<never>(() => {}));
+    const result = probeRemotePeerViaHost(
+      api,
+      { serverId: "relay", label: "Relay" },
+      { ip: winPeer.ip, port: 6767 },
+    ).then(
+      () => "confirmed",
+      (error: Error) => error.message,
+    );
+    await vi.advanceTimersByTimeAsync(10001);
+    expect(await Promise.race([result, Promise.resolve("still waiting")])).toMatch(/Timed out/);
+    expect(create).toHaveBeenCalledOnce();
+    expect(kill).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

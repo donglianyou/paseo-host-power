@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "Encender desde apagado",
     "fromSleep": "Solo despertar desde suspensión",
+    "buttonDisplay": "Encender pantalla",
     "buttonShutdown": "Encender / Despertar (WOL)",
     "buttonSleep": "Despertar (WOL)",
     "broadcastChip": "Difusión {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "Paquete Wake-on-LAN enviado desde {{host}} a {{label}}",
     "sentLog": "[{{host}} → {{label}}] Se enviaron {{count}} paquetes WOL a {{mac}} (destinos: {{targets}}; vía: {{interfaces}})",
+    "displayRequested": "Se solicitó encender la pantalla de {{label}}",
+    "displayFailed": "No se pudo solicitar el encendido de la pantalla de {{label}}: {{error}}",
     "macWakeTerminalName": "Paseo Despertar Mac",
     "macWakeSuccess": "Se solicitó a {{label}} salir de DarkWake",
     "macWakeNoWorkspace": "El host de destino no tiene un espacio de trabajo activo",

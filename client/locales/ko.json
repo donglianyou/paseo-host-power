@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "종료 상태 깨우기 가능",
     "fromSleep": "절전 상태 깨우기만 가능",
+    "buttonDisplay": "화면 켜기",
     "buttonShutdown": "전원 켜기 / 깨우기 (WOL)",
     "buttonSleep": "절전 해제 (WOL)",
     "broadcastChip": "브로드캐스트 {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "{{host}}에서 {{label}}(으)로 WOL 패킷을 전송했습니다",
     "sentLog": "[{{host}} → {{label}}] {{mac}}으로 WOL 패킷 {{count}}개 전송 (대상: {{targets}}; 인터페이스: {{interfaces}})",
+    "displayRequested": "{{label}}에 화면 켜기를 요청했습니다",
+    "displayFailed": "{{label}}에 화면 켜기를 요청하지 못했습니다: {{error}}",
     "macWakeTerminalName": "Paseo Mac 깨우기",
     "macWakeSuccess": "{{label}}에 DarkWake 종료를 요청했습니다",
     "macWakeNoWorkspace": "대상 호스트에 활성 워크스페이스가 없습니다",

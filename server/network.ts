@@ -339,27 +339,43 @@ function checkTcpConnect(ip: string, port: number, timeoutMs: number): Promise<n
   });
 }
 
-function checkPaseoHealth(ip: string, port: number, timeoutMs: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const req = http.get(
-      { host: ip, port, path: "/api/health", timeout: timeoutMs },
-      (res) => {
-        let body = "";
-        res.setEncoding("utf8");
-        res.on("data", (chunk) => {
-          if (body.length < 4096) body += chunk;
-        });
-        res.on("end", () => {
-          resolve(res.statusCode === 200 && body.includes('"ok"'));
-        });
-      },
-    );
-    req.on("timeout", () => {
-      req.destroy();
-      resolve(false);
+async function checkPaseoHealth(ip: string, port: number, timeoutMs: number): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const health = new Promise<boolean>((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      if (!ok) req.destroy();
+      resolve(ok);
+    };
+    timer = setTimeout(() => finish(false), timeoutMs);
+    const req = http.get({ host: ip, port, path: "/api/health" }, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("error", () => finish(false));
+      res.once("aborted", () => finish(false));
+      if (res.statusCode !== 200) return finish(false);
+      res.on("data", (chunk) => {
+        if (done) return;
+        body += chunk;
+        if (Buffer.byteLength(body) > 4096) finish(false);
+      });
+      res.once("end", () => {
+        try {
+          finish(JSON.parse(body)?.status === "ok");
+        } catch {
+          finish(false);
+        }
+      });
     });
-    req.on("error", () => resolve(false));
+    req.on("error", () => finish(false));
   });
+  try {
+    return await health;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function probeLanPeer(ip: string, port = 6767, timeoutMs = 1500) {

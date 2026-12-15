@@ -7,6 +7,7 @@ import {
   type PlatformKind,
 } from "./contracts";
 import { activeWorkspace, isCloudHostLabel, type RemotePaseoClient } from "./remote-power";
+import { waitForTerminalResult } from "./terminal-result";
 
 export interface KnownHostLike {
   serverId: string;
@@ -43,10 +44,6 @@ export interface RemoteProbeResult {
 
 const OK_PREFIX = "__PASEO_LAN_OK__:";
 const ERR_PREFIX = "__PASEO_LAN_ERR__:";
-
-function waitMs(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 // The relay host is usually a daemon started by launchd/systemd, whose PATH is
 // narrower than an interactive shell's. Node can be installed on the machine
@@ -96,8 +93,18 @@ export function pickOnlineLanRelayHost(
   const peers = new Map(
     lanPeers.filter((peer) => peer.serverId).map((peer) => [peer.serverId, peer]),
   );
+  const broadcast = targetPeer?.broadcast;
+  const directed = broadcast && broadcast !== "255.255.255.255";
   const candidates = knownHosts.filter((host) => {
     const peer = peers.get(host.serverId);
+    // A /24 guess must not override explicit, conflicting broadcast domains.
+    if (
+      directed &&
+      peer?.broadcast &&
+      peer.broadcast !== "255.255.255.255" &&
+      peer.broadcast !== broadcast
+    )
+      return false;
     return (
       host.status === "online" &&
       host.serverId !== controllerHostId &&
@@ -106,8 +113,6 @@ export function pickOnlineLanRelayHost(
       (!peer || (!isCloudHostLabel(peer.label) && (!targetPeer?.ip || peer.ip !== targetPeer.ip)))
     );
   });
-  const broadcast = targetPeer?.broadcast;
-  const directed = broadcast && broadcast !== "255.255.255.255";
   const exact =
     directed && candidates.find((host) => peers.get(host.serverId)?.broadcast === broadcast);
   if (exact) return exact;
@@ -148,54 +153,40 @@ async function runRemoteNodeJson<T>(
         }),
   });
 
-  const canKill = typeof terminal?.kill === "function";
-  const deadline = Date.now() + timeoutMs;
-  let lastLines: readonly string[] = [];
   let malformedError: string | null = null;
-  try {
-    if (typeof terminal?.capture !== "function") {
-      throw new Error("Remote terminal does not support output capture");
-    }
-    while (Date.now() <= deadline) {
-      const captured = await terminal.capture({ stripAnsi: true });
-      const lines = captured.lines ?? [];
-      lastLines = lines;
+  return waitForTerminalResult<T>(terminal, {
+    timeoutMs,
+    intervalMs: 150,
+    unsupported: "Remote terminal does not support output capture",
+    read(lines) {
       for (let index = 0; index < lines.length; index += 1) {
         const line = lines[index]!.trim();
-        const errIdx = line.indexOf(ERR_PREFIX);
-        if (errIdx !== -1) {
-          throw new Error(line.slice(errIdx + ERR_PREFIX.length).trim() || "Remote LAN operation failed");
+        if (line.startsWith(ERR_PREFIX)) {
+          throw new Error(line.slice(ERR_PREFIX.length).trim() || "Remote LAN operation failed");
         }
-        const okIdx = line.indexOf(OK_PREFIX);
-        if (okIdx !== -1) {
+        if (line.startsWith(OK_PREFIX)) {
           const parsed = tryParseMarkerJson<T>(lines, index);
-          if (parsed.ok) {
-            return parsed.value;
-          }
+          if (parsed.ok) return parsed.value;
           malformedError = parsed.error;
         }
       }
-      await waitMs(150);
-    }
-    if (malformedError) {
-      throw new Error(malformedError);
-    }
-    const snippet = lastLines
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .slice(-4)
-      .join(" | ")
-      .slice(-300);
-    throw new Error(
-      snippet
+      return undefined;
+    },
+    unconfirmed(lines, captureError) {
+      if (malformedError) return malformedError;
+      const snippet =
+        captureError ||
+        lines
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(-4)
+          .join(" | ")
+          .slice(-300);
+      return snippet
         ? `Timed out waiting for response from remote LAN host (output: ${snippet})`
-        : "Timed out waiting for response from remote LAN host (no output)",
-    );
-  } finally {
-    if (canKill) {
-      await terminal.kill!().catch(() => {});
-    }
-  }
+        : "Timed out waiting for response from remote LAN host (no output)";
+    },
+  });
 }
 
 function tryParseMarkerJson<T>(
@@ -382,9 +373,19 @@ const REMOTE_PROBE_SCRIPT = [
   "    return;",
   "  }",
   "  const healthOk = await new Promise((resolve) => {",
-  "    const req = http.get({ host: ip, port, path: '/api/health', timeout: timeoutMs }, (res) => { res.resume(); resolve(res.statusCode >= 200 && res.statusCode < 300); });",
-  "    req.on('timeout', () => { req.destroy(); resolve(false); });",
-  "    req.on('error', () => resolve(false));",
+  "    let done = false;",
+  "    const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); if (!ok) req.destroy(); resolve(ok); };",
+  "    const timer = setTimeout(() => finish(false), timeoutMs);",
+  "    const req = http.get({ host: ip, port, path: '/api/health' }, (res) => {",
+  "      let body = '';",
+  "      res.setEncoding('utf8');",
+  "      res.on('error', () => finish(false));",
+  "      res.once('aborted', () => finish(false));",
+  "      if (res.statusCode !== 200) return finish(false);",
+  "      res.on('data', (chunk) => { if (done) return; body += chunk; if (Buffer.byteLength(body) > 4096) finish(false); });",
+  "      res.once('end', () => { try { finish(JSON.parse(body)?.status === 'ok'); } catch { finish(false); } });",
+  "    });",
+  "    req.on('error', () => finish(false));",
   "  });",
   `  console.log('${OK_PREFIX}' + JSON.stringify({ ip, port, tcpReachable: true, healthOk, latencyMs: tcp.latencyMs }));`,
   "})().catch((e) => {",

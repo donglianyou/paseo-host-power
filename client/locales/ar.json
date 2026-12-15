@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "تشغيل بعد الإيقاف",
     "fromSleep": "إيقاظ من السكون فقط",
+    "buttonDisplay": "تشغيل الشاشة",
     "buttonShutdown": "تشغيل / إيقاظ (WOL)",
     "buttonSleep": "إيقاظ من السكون (WOL)",
     "broadcastChip": "البث {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "تم إرسال حزمة Wake-on-LAN من {{host}} إلى {{label}}",
     "sentLog": "[{{host}} → {{label}}] تم إرسال {{count}} حزم WOL إلى {{mac}} (الأهداف: {{targets}}؛ عبر: {{interfaces}})",
+    "displayRequested": "تم طلب تشغيل شاشة {{label}}",
+    "displayFailed": "تعذر طلب تشغيل شاشة {{label}}: {{error}}",
     "macWakeTerminalName": "Paseo إيقاظ Mac",
     "macWakeSuccess": "تم طلب خروج {{label}} من DarkWake",
     "macWakeNoWorkspace": "لا توجد مساحة عمل نشطة على المضيف الهدف",

@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "Allumage depuis arrêt",
     "fromSleep": "Réveil depuis veille uniquement",
+    "buttonDisplay": "Allumer l’écran",
     "buttonShutdown": "Allumer / Réveiller (WOL)",
     "buttonSleep": "Réveiller (WOL)",
     "broadcastChip": "Diffusion {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "Paquet Wake-on-LAN envoyé de {{host}} vers {{label}}",
     "sentLog": "[{{host}} → {{label}}] {{count}} paquets WOL envoyés à {{mac}} (cibles : {{targets}} ; via : {{interfaces}})",
+    "displayRequested": "Activation de l’écran de {{label}} demandée",
+    "displayFailed": "Impossible de demander l’activation de l’écran de {{label}} : {{error}}",
     "macWakeTerminalName": "Paseo Réveil Mac",
     "macWakeSuccess": "Sortie de DarkWake demandée pour {{label}}",
     "macWakeNoWorkspace": "Aucun espace de travail actif sur l'hôte cible",

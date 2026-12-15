@@ -1,4 +1,7 @@
 import type { LanPeer, PowerAction } from "./contracts";
+import { waitForTerminalResult, type RemoteTerminalHandle } from "./terminal-result";
+
+export type { RemoteTerminalHandle } from "./terminal-result";
 
 export interface RemoteWorkspaceEntry {
   id: string;
@@ -6,11 +9,6 @@ export interface RemoteWorkspaceEntry {
   projectRootPath?: string | null;
   archivedAt?: string | null;
   archivingAt?: string | null;
-}
-
-export interface RemoteTerminalHandle {
-  capture?(options?: { stripAnsi?: boolean }): Promise<{ lines?: readonly string[] }>;
-  kill?(): Promise<void>;
 }
 
 export interface RemotePaseoClient {
@@ -264,10 +262,6 @@ export interface ExecuteRemotePowerOptions {
   pollIntervalMs?: number;
 }
 
-function waitMs(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function executeRemotePower(
   target: RemotePaseoClient,
   host: { serverId: string; label: string },
@@ -307,62 +301,64 @@ export async function executeRemotePower(
     ...spec,
   });
 
-  const canCapture = typeof terminal?.capture === "function";
-  const canKill = typeof terminal?.kill === "function";
+  await confirmRemotePower(terminal, titles[action], options);
+}
 
+// ES_DISPLAY_REQUIRED resets the display idle timer once. Leave the user's
+// lock screen and automatic power policy intact.
+const windowsDisplayWake = [
+  "$ErrorActionPreference = 'Stop'",
+  "try {",
+  ...windowsPhysicalCheck,
+  `Add-Type -Name Display -Namespace Paseo -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'`,
+  "if ([Paseo.Display]::SetThreadExecutionState(2) -eq 0) { throw 'Windows rejected the display wake request' }",
+  `Write-Output '${REMOTE_POWER_OK_MARKER}'`,
+  `} catch { Write-Output ('${REMOTE_POWER_ERR_MARKER}' + $_.Exception.Message) }`,
+  "Start-Sleep -Seconds 15",
+].join("\n");
+
+export async function wakeWindowsDisplay(target: RemotePaseoClient): Promise<void> {
+  const { workspace, windows } = await activeWorkspace(target);
+  if (!windows) throw new Error("Target host is not running Windows");
+  const terminal = await target.terminals.create({
+    workspaceId: workspace.id,
+    name: "Paseo · Wake display",
+    command: "powershell.exe",
+    args: ["-NoProfile", "-NonInteractive", "-Command", windowsDisplayWake],
+    size: { rows: 24, cols: 1000 },
+  });
+  await confirmRemotePower(terminal, "display wake", { pollTimeoutMs: 10000 });
+}
+
+async function confirmRemotePower(
+  terminal: RemoteTerminalHandle,
+  title: string,
+  options: ExecuteRemotePowerOptions,
+): Promise<void> {
   const timeoutMs = options.pollTimeoutMs ?? 6000;
-  const intervalMs = options.pollIntervalMs ?? 200;
-  const deadline = Date.now() + timeoutMs;
-  let lastLines: readonly string[] = [];
-  let captureErrorMessage = "";
-
-  try {
-    if (!canCapture)
-      throw new Error(
-        "Unable to confirm execution on the target host. Check its status before retrying.",
-      );
-    while (Date.now() <= deadline) {
-      let lines: readonly string[] = [];
-      try {
-        const captured = await terminal.capture!({ stripAnsi: true });
-        lines = captured.lines ?? [];
-      } catch (captureError) {
-        // Ignore transient capture errors until timeout unless host went away.
-        const msg = captureError instanceof Error ? captureError.message : String(captureError);
-        captureErrorMessage = msg;
-        if (/not found|unknown terminal/i.test(msg) || Date.now() + intervalMs > deadline) break;
-        await waitMs(intervalMs);
-        continue;
-      }
-      lastLines = lines;
+  await waitForTerminalResult(terminal, {
+    timeoutMs,
+    intervalMs: options.pollIntervalMs ?? 200,
+    unsupported:
+      "Unable to confirm execution on the target host. Check its status before retrying.",
+    read(lines) {
       const parsed = parseRemotePowerOutput(lines);
-      if (parsed.status === "ok") {
-        return;
-      }
-      if (parsed.status === "error") {
-        throw new Error(parsed.message);
-      }
-      if (Date.now() + intervalMs > deadline) break;
-      await waitMs(intervalMs);
-    }
-
-    const snippet =
-      captureErrorMessage ||
-      lastLines
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(-3)
-        .join(" | ");
-    throw new Error(
-      snippet
-        ? `Remote host did not confirm ${titles[action]} command (output: ${snippet})`
-        : `Remote host did not confirm ${titles[action]} command within ${Math.ceil(timeoutMs / 1000)}s (missing permissions or restricted environment)`,
-    );
-  } finally {
-    if (canKill) {
-      await terminal.kill!().catch(() => {});
-    }
-  }
+      if (parsed.status === "error") throw new Error(parsed.message);
+      return parsed.status === "ok" ? true : undefined;
+    },
+    unconfirmed(lines, captureError) {
+      const snippet =
+        captureError ||
+        lines
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(-3)
+          .join(" | ");
+      return snippet
+        ? `Remote host did not confirm ${title} command (output: ${snippet})`
+        : `Remote host did not confirm ${title} command within ${Math.ceil(timeoutMs / 1000)}s (missing permissions or restricted environment)`;
+    },
+  });
 }
 
 export async function activeWorkspace(target: RemotePaseoClient) {

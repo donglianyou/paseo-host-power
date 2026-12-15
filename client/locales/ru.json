@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "Включение после выключения",
     "fromSleep": "Только выход из сна",
+    "buttonDisplay": "Включить экран",
     "buttonShutdown": "Включить / Разбудить (WOL)",
     "buttonSleep": "Разбудить из сна (WOL)",
     "broadcastChip": "Широковещание {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "WOL-пакет отправлен с {{host}} на {{label}}",
     "sentLog": "[{{host}} → {{label}}] Отправлено {{count}} WOL-пакетов на {{mac}} (цели: {{targets}}; через: {{interfaces}})",
+    "displayRequested": "Отправлен запрос на включение экрана {{label}}",
+    "displayFailed": "Не удалось запросить включение экрана {{label}}: {{error}}",
     "macWakeTerminalName": "Paseo Пробуждение Mac",
     "macWakeSuccess": "Отправлен запрос выхода из DarkWake для {{label}}",
     "macWakeNoWorkspace": "На целевом хосте нет активного рабочего пространства",

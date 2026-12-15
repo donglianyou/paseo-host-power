@@ -1,3 +1,8 @@
+import { EventEmitter } from "node:events";
+import http from "node:http";
+import net from "node:net";
+import { runInNewContext } from "node:vm";
+import { probeRemotePeerViaHost } from "../shared/remote-lan";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import contribute from "../index.server";
@@ -338,4 +343,87 @@ it("enforces the macOS shutdown preference on the daemon", async () => {
     }),
   ).rejects.toThrow(/disabled/);
   expect(spawnDetached).not.toHaveBeenCalled();
+});
+
+function mockHealthTransport(statusCode: number, body: string) {
+  const connect = vi.spyOn(net, "createConnection").mockImplementation(() => {
+    const socket = new net.Socket();
+    queueMicrotask(() => socket.emit("connect"));
+    return socket;
+  });
+  const get = vi.spyOn(http, "get").mockImplementation((...args: unknown[]) => {
+    const callback = args.at(-1) as (response: http.IncomingMessage) => void;
+    const request = Object.assign(new EventEmitter(), { destroy: vi.fn() });
+    queueMicrotask(() => {
+      const response = new http.IncomingMessage(new net.Socket());
+      response.statusCode = statusCode;
+      callback(response);
+      if (body === "aborted") response.emit("aborted");
+      else if (body !== "stalled") {
+        response.emit("data", body);
+        response.emit("end");
+      }
+    });
+    return request as unknown as http.ClientRequest;
+  });
+  return () => {
+    get.mockRestore();
+    connect.mockRestore();
+  };
+}
+
+describe.each(["local", "relay"])("%s Paseo health checks", (mode) => {
+  it.each([
+    [200, '{"ok":false}', false],
+    [200, "<html>login</html>", false],
+    [204, '{"status":"ok"}', false],
+    [200, '{"status":"ok","extra":"' + "x".repeat(4096) + '"}', false],
+    [200, '{"status":"ok","timestamp":"2026-12-15T09:51:10Z"}', true],
+    [200, "aborted", false],
+    [200, "stalled", false],
+  ] as const)(
+    "validates response %# and keeps the TCP result",
+    async (statusCode, body, healthOk) => {
+      vi.useFakeTimers();
+      const restore = mockHealthTransport(statusCode, body);
+      try {
+        const input = { ip: "192.0.2.7", port: 6767, timeoutMs: 300 };
+        const result =
+          mode === "local"
+            ? network.probeLanPeer(input.ip, input.port, input.timeoutMs)
+            : probeRemotePeerViaHost(
+                {
+                  workspaces: {
+                    list: async () => ({ entries: [{ id: "ws", workspaceDirectory: "/dev" }] }),
+                  },
+                  terminals: {
+                    create: async ({ args }) => {
+                      const lines: string[] = [];
+                      const script = args![args!.indexOf("15") + 1];
+                      runInNewContext(script, {
+                        require: (name: string) => (name === "http" ? http : net),
+                        process: { argv: ["node", input.ip, "6767", "300"] },
+                        console: { log: (line: string) => lines.push(line) },
+                        setTimeout,
+                        clearTimeout,
+                        Buffer,
+                      });
+                      return { capture: async () => ({ lines }) };
+                    },
+                  },
+                },
+                { serverId: "relay", label: "LAN" },
+                input,
+              );
+        await vi.advanceTimersByTimeAsync(650);
+        expect(await Promise.race([result, Promise.resolve("still waiting")])).toMatchObject({
+          tcpReachable: true,
+          healthOk,
+        });
+      } finally {
+        restore();
+        vi.useRealTimers();
+      }
+    },
+  );
 });

@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "可关机唤醒",
     "fromSleep": "仅睡眠唤醒",
+    "buttonDisplay": "点亮屏幕",
     "buttonShutdown": "开机 / 唤醒 (WOL)",
     "buttonSleep": "睡眠唤醒 (WOL)",
     "broadcastChip": "广播 {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "已由 {{host}} 向 {{label}} 发送唤醒魔术包",
     "sentLog": "[{{host}} → {{label}}] 已向 {{mac}} 发送 {{count}} 个 WOL 魔术包（目标：{{targets}}；出口：{{interfaces}}）",
+    "displayRequested": "已请求点亮 {{label}} 的屏幕",
+    "displayFailed": "未能请求点亮 {{label}} 的屏幕：{{error}}",
     "macWakeTerminalName": "Paseo 唤醒 Mac",
     "macWakeSuccess": "已请求 {{label}} 退出后台唤醒",
     "macWakeNoWorkspace": "目标主机没有可用的工作区",

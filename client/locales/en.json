@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "Wake from shutdown",
     "fromSleep": "Wake from sleep only",
+    "buttonDisplay": "Wake display",
     "buttonShutdown": "Power on / Wake (WOL)",
     "buttonSleep": "Wake from sleep (WOL)",
     "broadcastChip": "Broadcast {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "Sent Wake-on-LAN packet from {{host}} to {{label}}",
     "sentLog": "[{{host}} → {{label}}] Sent {{count}} WOL packet(s) to {{mac}} (targets: {{targets}}; via: {{interfaces}})",
+    "displayRequested": "Requested display wake on {{label}}",
+    "displayFailed": "Could not request display wake on {{label}}: {{error}}",
     "macWakeTerminalName": "Paseo Wake Mac",
     "macWakeSuccess": "Requested {{label}} to exit DarkWake",
     "macWakeNoWorkspace": "Target host has no active workspace",

@@ -39,6 +39,7 @@ import {
   probeRemotePeerViaHost,
   sendRemoteWolViaHost,
 } from "../shared/remote-lan";
+import { requestWindowsDisplay, wakeButtonKey } from "./display-wake";
 import { messages } from "./messages";
 import { PeerModal } from "./peer-modal";
 import {
@@ -602,8 +603,32 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
       wakes.current.set(peer.id, wake);
       const active = () => mountedRef.current && wakes.current.get(peer.id) === wake;
       setWakingPeerId(peer.id);
+      const windowsHostId = peer.platform === "windows" ? peer.serverId : "";
+      let displayError = "";
+      const requestDisplay = async () => {
+        const result = await requestWindowsDisplay(windowsHostId, getPaseoClient);
+        if (!result.handled) {
+          displayError = result.error;
+          return false;
+        }
+        if (active()) {
+          if (result.error !== undefined) {
+            const message = t("wol.displayFailed", { label: peer.label, error: result.error });
+            appendLog("warning", message);
+            toast.error(message);
+          } else {
+            const message = t("wol.displayRequested", { label: peer.label });
+            appendLog("success", message);
+            toast.show(message, { variant: "success" });
+          }
+        }
+        return true;
+      };
       let senderLabel = host.label;
       try {
+        // Online PCs can wake their displays without a LAN relay.
+        if (windowsHostId && (await requestDisplay())) return;
+        if (!active()) return;
         let res: {
           mac: string;
           packetsSent: number;
@@ -648,9 +673,10 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
 
         const macHostId =
           peer.platform === "macos" && peer.wakeMode === "sleep" ? peer.serverId : "";
-        if (peer.ip || macHostId) {
+        if (peer.ip || macHostId || windowsHostId) {
           void (async () => {
             let healthPending = Boolean(peer.ip);
+            let displayPending = Boolean(windowsHostId);
             let macWakePending = Boolean(macHostId);
             let macWakeError = "";
             // Try immediately for an online Mac in DarkWake, then retry while the daemon reconnects.
@@ -659,6 +685,9 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
             ]) {
               if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
               if (!active()) return;
+              if (displayPending && waitMs) {
+                displayPending = !(await requestDisplay());
+              }
               if (macWakePending) {
                 try {
                   const target = getPaseoClient(macHostId);
@@ -698,11 +727,17 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                   toast.show(t("wol.autoCheckPassedToast", { label: peer.label }), { variant: "success" });
                 }
               }
-              if (!healthPending && !macWakePending) return;
+              if (!healthPending && !macWakePending && !displayPending) return;
             }
             if (!active()) return;
             if (healthPending)
               appendLog("warning", t("wol.autoCheckUnconfirmed", { label: peer.label }));
+            if (displayPending) {
+              appendLog(
+                "warning",
+                t("wol.displayFailed", { label: peer.label, error: displayError }),
+              );
+            }
             if (macWakePending) {
               appendLog("warning", t("wol.macWakeFailed", { label: peer.label, error: macWakeError }));
             }
@@ -1005,7 +1040,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
             </SurfaceCard>
           )}
 
-          {localInfo && (
+          {(localInfo || lanPeers.length > 0) && (
             <SurfaceCard theme={theme}>
               <View style={styles.sectionHeader}>
                 <View style={styles.titleRow}>
@@ -1142,9 +1177,7 @@ export function PowerScreen({ theme, host, layout }: PluginSurfaceProps) {
                         {!isSelf ? (
                           <ActionButton
                             grid
-                            label={
-                              t(peer.wakeMode === "shutdown" ? "wake.buttonShutdown" : "wake.buttonSleep")
-                            }
+                            label={t(wakeButtonKey(peer, liveStatus))}
                             icon="Zap"
                             variant="primary"
                             size="sm"

@@ -30,6 +30,15 @@ describe("Host Power Control translations", () => {
     }
   });
 
+  it.each(locales)("%s identifies the display target and explains failures", (locale) => {
+    const resource = new Map(flatten(messages.resources[locale]));
+    const displayRequested = resource.get("wol.displayRequested");
+    const displayFailed = resource.get("wol.displayFailed");
+    expect(displayRequested).toContain("{{label}}");
+    expect(displayFailed).toContain("{{label}}");
+    expect(displayFailed).toContain("{{error}}");
+  });
+
   it("has listing metadata for all eight non-English locales", () => {
     expect(Object.keys(manifest.translations).sort()).toEqual([...nonEnglishLocales].sort());
     for (const locale of nonEnglishLocales) {

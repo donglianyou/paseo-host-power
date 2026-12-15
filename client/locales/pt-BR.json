@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "Ligar após desligado",
     "fromSleep": "Apenas acordar da suspensão",
+    "buttonDisplay": "Ligar a tela",
     "buttonShutdown": "Ligar / Acordar (WOL)",
     "buttonSleep": "Acordar da suspensão (WOL)",
     "broadcastChip": "Broadcast {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "Pacote Wake-on-LAN enviado de {{host}} para {{label}}",
     "sentLog": "[{{host}} → {{label}}] {{count}} pacote(s) WOL enviados para {{mac}} (destinos: {{targets}}; via: {{interfaces}})",
+    "displayRequested": "Solicitação enviada para ligar a tela de {{label}}",
+    "displayFailed": "Não foi possível solicitar que a tela de {{label}} fosse ligada: {{error}}",
     "macWakeTerminalName": "Paseo Acordar Mac",
     "macWakeSuccess": "Solicitado que {{label}} saia do DarkWake",
     "macWakeNoWorkspace": "O host de destino não tem nenhum workspace ativo",

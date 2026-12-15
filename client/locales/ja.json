@@ -76,6 +76,7 @@
   "wake": {
     "fromShutdown": "シャットダウンから起動可",
     "fromSleep": "スリープ復帰のみ",
+    "buttonDisplay": "画面を点灯",
     "buttonShutdown": "電源オン / 起動 (WOL)",
     "buttonSleep": "スリープ解除 (WOL)",
     "broadcastChip": "ブロードキャスト {{broadcast}}:{{port}}",
@@ -103,6 +104,8 @@
   "wol": {
     "sentToast": "{{host}} から {{label}} に WOL パケットを送信しました",
     "sentLog": "[{{host}} → {{label}}] {{mac}} へ {{count}} 件の WOL パケットを送信（宛先: {{targets}} / 送信元: {{interfaces}}）",
+    "displayRequested": "{{label}} に画面の点灯を要求しました",
+    "displayFailed": "{{label}} に画面の点灯を要求できませんでした：{{error}}",
     "macWakeTerminalName": "Paseo Mac スリープ解除",
     "macWakeSuccess": "{{label}} の DarkWake 解除をリクエストしました",
     "macWakeNoWorkspace": "対象ホストに有効なワークスペースがありません",

@@ -3,6 +3,7 @@ import { LanPeerSchema, type PowerAction } from "./contracts";
 import {
   RemotePowerGuard,
   executeRemotePower,
+  wakeWindowsDisplay,
   remotePowerActions,
   type RemotePaseoClient,
 } from "./remote-power";
@@ -156,3 +157,69 @@ it("blocks duplicate commands on the same host until the delay expires", async (
     vi.useRealTimers();
   }
 });
+
+describe("Windows display wake", () => {
+  it("requests display power once without scheduling a system power action", async () => {
+    const { api, create } = destination("C:\\projects");
+    const kill = vi.fn().mockResolvedValue(undefined);
+    create.mockResolvedValue({ capture: async () => ({ lines: ["__PASEO_POWER_OK__"] }), kill });
+    await wakeWindowsDisplay(api);
+    const [terminal] = create.mock.calls[0];
+    expect(terminal.command).toBe("powershell.exe");
+    const script = terminal.args.at(-1);
+    expect(script).toContain("SetThreadExecutionState(2)");
+    expect(script).not.toMatch(/shutdown\.exe|SetSuspendState|SendKeys|mouse_event/i);
+    expect(kill).toHaveBeenCalledOnce();
+  });
+
+  it("reports Windows errors instead of confirming a terminal launch", async () => {
+    const { api, create } = destination("D:/dev");
+    create.mockResolvedValue({
+      capture: async () => ({ lines: ["__PASEO_POWER_ERR__:Rejected"] }),
+    });
+    await expect(wakeWindowsDisplay(api)).rejects.toThrow("Rejected");
+  });
+
+  it("does not launch PowerShell on a mismatched host", async () => {
+    const { api, create } = destination("/home");
+    await expect(wakeWindowsDisplay(api)).rejects.toThrow("Windows");
+    expect(create).not.toHaveBeenCalled();
+  });
+});
+
+it.each(["capture", "kill"])(
+  "bounds a stalled remote %s without resubmitting the action",
+  async (stage) => {
+    vi.useFakeTimers();
+    try {
+      const { api, create } = destination("/srv");
+      const stalled = new Promise<never>(() => {});
+      const capture = vi.fn(() =>
+        stage === "capture" ? stalled : Promise.resolve({ lines: ["__PASEO_POWER_OK__"] }),
+      );
+      const kill = vi.fn(() => (stage === "kill" ? stalled : Promise.resolve()));
+      create.mockResolvedValue({ capture, kill });
+      const guard = new RemotePowerGuard();
+      const result = guard
+        .submit("a", 3, () =>
+          executeRemotePower(api, host, desktop, "sleep", 3, true, { pollTimeoutMs: 300 }),
+        )
+        .then(
+          () => "confirmed",
+          (error: Error) => error.message,
+        );
+      await vi.advanceTimersByTimeAsync(301);
+      const outcome = await Promise.race([result, Promise.resolve("still waiting")]);
+      if (stage === "capture") expect(outcome).toMatch(/did not confirm/);
+      else expect(outcome).toBe("confirmed");
+      expect(create).toHaveBeenCalledOnce();
+      expect(capture).toHaveBeenCalledOnce();
+      expect(kill).toHaveBeenCalledOnce();
+      await expect(guard.submit("a", 3, async () => {})).rejects.toThrow("pending");
+      await vi.advanceTimersByTimeAsync(15000);
+      await guard.submit("a", 3, async () => {});
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
